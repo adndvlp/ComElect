@@ -23,7 +23,12 @@ interface CheckoutFormProps {
   clearCart: () => Promise<void>;
 }
 
-function CheckoutForm({ clientSecret, user, items, clearCart }: CheckoutFormProps) {
+function CheckoutForm({
+  clientSecret,
+  user,
+  items,
+  clearCart,
+}: CheckoutFormProps) {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -192,7 +197,7 @@ function CheckoutForm({ clientSecret, user, items, clearCart }: CheckoutFormProp
         }
 
         // Clear cart after successful order creation
-        await clearCart(/success";
+        await clearCart();
       }
     } catch (err) {
       setMessage("Error inesperado. Por favor intenta de nuevo.");
@@ -440,7 +445,9 @@ function CheckoutForm({ clientSecret, user, items, clearCart }: CheckoutFormProp
             <button
               type="submit"
               className={styles.submitButton}
-              disabled={isProcessing || !stripe || !elements || items.length === 0}
+              disabled={
+                isProcessing || !stripe || !elements || items.length === 0
+              }
             >
               {isProcessing ? (
                 <div className={styles.spinner}></div>
@@ -479,8 +486,6 @@ export default function CheckoutClient() {
     }
 
     console.log("🔍 Verificando items del carrito:", items);
-return;
-    }
 
     // Resetear error cuando items cambie
     setError(null);
@@ -490,6 +495,8 @@ return;
       setLoading(false);
       return;
     }
+
+    fetch("/api/create-payment-intent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -538,8 +545,8 @@ return;
       <div className={styles.errorContainer}>
         <h2>Error al inicializar el pago</h2>
         <p>{error || "Por favor, intenta de nuevo más tarde."}</p>
-        <button 
-          onClick={() => window.location.href = "/carrito"}
+        <button
+          onClick={() => (window.location.href = "/carrito")}
           className={styles.errorButton}
         >
           Volver al Carrito
@@ -550,6 +557,7 @@ return;
 
   const options = {
     clientSecret,
+    locale: "es" as const,
     appearance: {
       theme: "night" as const,
       variables: {
@@ -573,13 +581,21 @@ return;
         <p className={styles.subtitle}>Completa tu pedido de forma segura</p>
       </div>
 
-      <div className={styles.content} style={{ position: 'relative', zIndex: 10 }}>
+      <div
+        className={styles.content}
+        style={{ position: "relative", zIndex: 10 }}
+      >
         {clientSecret ? (
           <Elements stripe={stripePromise} options={options} key={clientSecret}>
-            <CheckoutForm clientSecret={clientSecret} user={user} items={items} clearCart={clearCart} />
+            <CheckoutForm
+              clientSecret={clientSecret}
+              user={user}
+              items={items}
+              clearCart={clearCart}
+            />
           </Elements>
         ) : (
-          <div style={{ color: 'white', textAlign: 'center', padding: '2rem' }}>
+          <div style={{ color: "white", textAlign: "center", padding: "2rem" }}>
             <p>Esperando configuración de pago...</p>
           </div>
         )}

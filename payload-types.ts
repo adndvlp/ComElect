@@ -97,8 +97,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -135,7 +139,10 @@ export interface User {
   firstName: string;
   lastName: string;
   role: 'admin' | 'editor' | 'customer';
-  stripeCustomerId?: string | null;
+  /**
+   * ID del cliente en Conekta
+   */
+  conektaCustomerId?: string | null;
   addresses?:
     | {
         street?: string | null;
@@ -381,7 +388,10 @@ export interface Order {
   };
   status: 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
   paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
-  stripePaymentIntentId?: string | null;
+  /**
+   * ID de la orden en Conekta
+   */
+  conektaOrderId?: string | null;
   trackingNumber?: string | null;
   notes?: string | null;
   updatedAt: string;
@@ -569,7 +579,7 @@ export interface UsersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   role?: T;
-  stripeCustomerId?: T;
+  conektaCustomerId?: T;
   addresses?:
     | T
     | {
@@ -702,7 +712,7 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   status?: T;
   paymentStatus?: T;
-  stripePaymentIntentId?: T;
+  conektaOrderId?: T;
   trackingNumber?: T;
   notes?: T;
   updatedAt?: T;
@@ -859,6 +869,67 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  socialMedia?: {
+    facebook?: string | null;
+    instagram?: string | null;
+    twitter?: string | null;
+    tiktok?: string | null;
+    /**
+     * Solo el número con código de país, sin símbolos
+     */
+    whatsapp?: string | null;
+  };
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+  };
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    keywords?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  socialMedia?:
+    | T
+    | {
+        facebook?: T;
+        instagram?: T;
+        twitter?: T;
+        tiktok?: T;
+        whatsapp?: T;
+      };
+  contact?:
+    | T
+    | {
+        email?: T;
+        phone?: T;
+        address?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        keywords?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
