@@ -11,6 +11,7 @@ import { Products } from "./src/payload/collections/Products";
 import { Categories } from "./src/payload/collections/Categories";
 import { Orders } from "./src/payload/collections/Orders";
 import { RestorationOrders } from "./src/payload/collections/RestorationOrders";
+import { Cart } from "./src/payload/collections/Cart";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -26,7 +27,15 @@ export default buildConfig({
     },
   },
 
-  collections: [Users, Products, Categories, Orders, RestorationOrders, Media],
+  collections: [
+    Users,
+    Products,
+    Categories,
+    Orders,
+    RestorationOrders,
+    Cart,
+    Media,
+  ],
 
   globals: [],
 

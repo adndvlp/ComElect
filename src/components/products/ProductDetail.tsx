@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import type { Product } from "@/payload-types";
+import { useCart } from "@/src/hooks/useCart";
 import styles from "./ProductDetail.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -17,6 +19,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const { addItem } = useCart();
+  const router = useRouter();
 
   const imageRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
@@ -119,13 +124,39 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     return () => ctx.revert();
   }, []);
 
-  const handleAddToCart = () => {
-    // TODO: Implementar lógica del carrito
-    console.log("Agregado al carrito:", {
-      product,
-      size: selectedSize,
+  const handleAddToCart = async () => {
+    // Get first image URL
+    const imageUrl = images[0]?.url || "/api/media/file/front.jpeg";
+
+    await addItem(
+      {
+        id: product.id,
+        title: product.title,
+        price: product.price,
+        image:
+          typeof imageUrl === "string"
+            ? imageUrl
+            : "/api/media/file/front.jpeg",
+        slug: product.slug,
+        stock: product.stock,
+      },
       quantity,
-    });
+    );
+
+    // Show success message
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 3000);
+
+    // Animate success
+    if (infoRef.current) {
+      gsap.to(infoRef.current, {
+        scale: 1.02,
+        duration: 0.2,
+        yoyo: true,
+        repeat: 1,
+        ease: "power2.inOut",
+      });
+    }
   };
 
   return (
@@ -267,6 +298,12 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             </svg>
             Agregar al Carrito
           </button>
+
+          {showSuccess && (
+            <div className={styles.successMessage}>
+              ✓ Producto agregado al carrito
+            </div>
+          )}
 
           {/* Características */}
           <div className={styles.features}>

@@ -12,7 +12,8 @@
     "generate:types": "payload generate:types",
     "migrate:create": "payload migrate:create",
     "migrate": "payload migrate",
-    "stripe:webhooks": "stripe listen --forward-to localhost:3000/api/webhooks/stripe"
+    "stripe:webhooks": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",
+    "sync:stripe": "tsx scripts/sync-stripe-products.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -20,6 +21,7 @@
     "@payloadcms/next": "^3.72.0",
     "@payloadcms/richtext-lexical": "^3.72.0",
     "@payloadcms/ui": "^3.72.0",
+    "@stripe/react-stripe-js": "^5.4.1",
     "@stripe/stripe-js": "^8.6.4",
     "graphql": "^16.12.0",
     "gsap": "^3.14.2",

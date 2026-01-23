@@ -1,0 +1,378 @@
+.container {
+  min-height: 100vh;
+  background: #000000;
+  color: #ffffff;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.backgroundOrb1,
+.backgroundOrb2 {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.15;
+  pointer-events: none;
+  animation: float 20s ease-in-out infinite;
+}
+
+.backgroundOrb1 {
+  width: 500px;
+  height: 500px;
+  background: #ff0000;
+  top: -200px;
+  right: -200px;
+}
+
+.backgroundOrb2 {
+  width: 400px;
+  height: 400px;
+  background: #c41e3a;
+  bottom: -150px;
+  left: -150px;
+  animation-delay: -5s;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(50px, 50px) scale(1.1);
+  }
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 3rem;
+  position: relative;
+  z-index: 10;
+}
+
+.title {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #ffffff 0%, #ff0000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  font-size: 1.125rem;
+  color: #808080;
+}
+
+.content {
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+}
+
+.form {
+  background: #1a1a1a;
+  border: 1px solid #404040;
+  border-radius: 16px;
+  padding: 2.5rem;
+  position: relative;
+  z-index: 10;
+}
+
+.progressBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3rem;
+  position: relative;
+}
+
+.progressStep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  position: relative;
+}
+
+.stepCircle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #404040;
+  color: #808080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.125rem;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.progressStep.active .stepCircle {
+  background: linear-gradient(135deg, #ff0000, #c41e3a);
+  color: #ffffff;
+  border-color: #ff0000;
+  box-shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+}
+
+.stepLabel {
+  font-size: 0.875rem;
+  color: #808080;
+  font-weight: 500;
+}
+
+.progressStep.active .stepLabel {
+  color: #ffffff;
+}
+
+.progressLine {
+  height: 2px;
+  background: #404040;
+  flex: 1;
+  margin: 0 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.step {
+  /* Animation disabled to prevent content from disappearing */
+  /* animation: slideIn 0.5s ease-out; */
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0.8;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.stepTitle {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  color: #ffffff;
+}
+
+.inputGroup {
+  margin-bottom: 1.5rem;
+}
+
+.label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.input {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  background: #000000;
+  border: 2px solid #404040;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.input:focus {
+  border-color: #ff0000;
+  box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.1);
+}
+
+.input::placeholder {
+  color: #808080;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.nextButton,
+.backButton,
+.submitButton {
+  padding: 1rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.nextButton,
+.submitButton {
+  background: linear-gradient(135deg, #ff0000, #c41e3a);
+  color: #ffffff;
+  width: 100%;
+}
+
+.nextButton:hover:not(:disabled),
+.submitButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(255, 0, 0, 0.3);
+}
+
+.nextButton:disabled,
+.submitButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.backButton {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #404040;
+}
+
+.backButton:hover:not(:disabled) {
+  border-color: #ff0000;
+  color: #ff0000;
+}
+
+.buttonRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.paymentElement {
+  margin-bottom: 2rem;
+}
+
+.errorMessage {
+  background: rgba(196, 30, 58, 0.1);
+  border: 1px solid #c41e3a;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #ff0000;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loadingContainer,
+.errorContainer {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+  color: #ffffff;
+  padding: 2rem;
+  text-align: center;
+}
+
+.errorContainer h2 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  color: #ff0000;
+}
+
+.errorContainer p {
+  font-size: 1.125rem;
+  color: #808080;
+  margin-bottom: 2rem;
+}
+
+.errorButton {
+  padding: 1rem 2rem;
+  background: linear-gradient(135deg, #ff0000, #c41e3a);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.errorButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(255, 0, 0, 0.4);
+}
+
+.loadingSpinner {
+  width: 60px;
+  height: 60px;
+  border: 4px solid #404040;
+  border-top-color: #ff0000;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1.5rem;
+}
+
+.loadingText {
+  font-size: 1.125rem;
+  color: #808080;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .form {
+    padding: 1.5rem;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .buttonRow {
+    grid-template-columns: 1fr;
+  }
+
+  .progressBar {
+    margin-bottom: 2rem;
+  }
+
+  .stepLabel {
+    font-size: 0.75rem;
+  }
+
+  .stepCircle {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  .progressLine {
+    margin: 0 0.5rem;
+  }
+}

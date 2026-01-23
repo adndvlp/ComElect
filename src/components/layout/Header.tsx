@@ -19,6 +19,33 @@ export default function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    // Update cart count from localStorage
+    const updateCartCount = () => {
+      const cart = localStorage.getItem("mrv-cart");
+      if (cart) {
+        try {
+          const items = JSON.parse(cart);
+          const count = items.reduce(
+            (total: number, item: any) => total + item.quantity,
+            0,
+          );
+          setCartCount(count);
+        } catch (error) {
+          setCartCount(0);
+        }
+      } else {
+        setCartCount(0);
+      }
+    };
+
+    updateCartCount();
+
+    // Listen for cart updates
+    window.addEventListener("cart-updated", updateCartCount);
+    return () => window.removeEventListener("cart-updated", updateCartCount);
+  }, []);
+
   return (
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ""}`}>
       <div className={styles.container}>
@@ -39,6 +66,12 @@ export default function Header() {
             className={`${styles.navLink} ${pathname?.startsWith("/restauracion") ? styles.active : ""}`}
           >
             Restauración
+          </Link>
+          <Link
+            href="/rastrear-pedido"
+            className={`${styles.navLink} ${pathname?.startsWith("/rastrear-pedido") ? styles.active : ""}`}
+          >
+            Rastrear Pedido
           </Link>
           <Link
             href="/nosotros"
@@ -69,7 +102,7 @@ export default function Header() {
 
           <Link
             href="/cuenta"
-            className={styles.iconButton}
+            className={`${styles.iconButton} ${pathname === "/cuenta" ? styles.active : ""}`}
             aria-label="Cuenta"
           >
             <svg

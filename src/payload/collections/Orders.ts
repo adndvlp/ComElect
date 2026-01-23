@@ -42,7 +42,34 @@ export const Orders: CollectionConfig = {
       name: "customer",
       type: "relationship",
       relationTo: "users",
-      required: true,
+      required: false,
+      admin: {
+        description: "Usuario registrado (opcional para compras de invitados)",
+      },
+    },
+    {
+      name: "guestEmail",
+      type: "email",
+      admin: {
+        description: "Email del invitado si no hay usuario registrado",
+        condition: (data) => !data.customer,
+      },
+    },
+    {
+      name: "guestName",
+      type: "text",
+      admin: {
+        description: "Nombre del invitado",
+        condition: (data) => !data.customer,
+      },
+    },
+    {
+      name: "guestPhone",
+      type: "text",
+      admin: {
+        description: "Teléfono del invitado",
+        condition: (data) => !data.customer,
+      },
     },
     {
       name: "items",

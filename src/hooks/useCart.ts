@@ -1,0 +1,203 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "./useAuth";
+
+export interface CartItem {
+  id: string;
+  title: string;
+  price: number;
+  quantity: number;
+  image: string;
+  slug: string;
+  stock?: number;
+}
+
+const CART_STORAGE_KEY = "mrv-cart";
+
+export function useCart() {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useAuth();
+
+  // Load cart - from DB if authenticated, localStorage if guest
+  useEffect(() => {
+    const loadCart = async () => {
+      setIsLoaded(false);
+
+      try {
+        if (user) {
+          // Usuario autenticado: cargar desde DB
+          const res = await fetch("/api/cart");
+          if (res.ok) {
+            const data = await res.json();
+            const dbItems =
+              data.items?.map((item: any) => ({
+                id: item.product.id,
+                title: item.product.title || item.product.name,
+                price: item.product.price,
+                quantity: item.quantity,
+                image: item.product.images?.[0]?.image?.url,
+                slug: item.product.slug,
+              })) || [];
+
+            // Actualizar items primero
+            setItems(dbItems);
+
+            // Dar tiempo para que React procese el state update
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            // Ahora marcar como cargado
+            setIsLoaded(true);
+
+            // Migrar items de localStorage a DB si existen
+            const localCart = localStorage.getItem(CART_STORAGE_KEY);
+            if (localCart) {
+              const localItems = JSON.parse(localCart);
+              if (localItems.length > 0) {
+                // Combinar items locales con DB
+                const combined = [...dbItems];
+                localItems.forEach((localItem: CartItem) => {
+                  const existingIndex = combined.findIndex(
+                    (item) => item.id === localItem.id,
+                  );
+                  if (existingIndex >= 0) {
+                    combined[existingIndex].quantity += localItem.quantity;
+                  } else {
+                    combined.push(localItem);
+                  }
+                });
+                setItems(combined);
+                await syncCart(combined);
+                localStorage.removeItem(CART_STORAGE_KEY);
+              }
+            }
+          }
+        } else {
+          // Invitado: usar localStorage
+          const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+          if (savedCart) {
+            try {
+              setItems(JSON.parse(savedCart));
+            } catch (error) {
+              console.error("Error loading cart:", error);
+            }
+          }
+          setIsLoaded(true); // Marcar como cargado para invitados también
+        }
+      } catch (error) {
+        console.error("Error cargando carrito:", error);
+        // Fallback a localStorage
+        const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+        if (savedCart) {
+          setItems(JSON.parse(savedCart));
+        }
+        setIsLoaded(true); // Marcar como cargado incluso si hay error
+      }
+    };
+
+    loadCart();
+  }, [user]);
+
+  // Sync cart to DB or localStorage
+  const syncCart = async (newItems: CartItem[]) => {
+    if (user) {
+      try {
+        await fetch("/api/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: newItems.map((item) => ({
+              product: item.id,
+              quantity: item.quantity,
+            })),
+          }),
+        });
+      } catch (error) {
+        console.error("Error sincronizando carrito:", error);
+        // Fallback a localStorage
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(newItems));
+      }
+    } else {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(newItems));
+    }
+    window.dispatchEvent(new Event("cart-updated"));
+  };
+
+  const addItem = async (
+    item: Omit<CartItem, "quantity">,
+    quantity: number = 1,
+  ) => {
+    const newItems = [...items];
+    const existingItem = newItems.find((i) => i.id === item.id);
+
+    if (existingItem) {
+      existingItem.quantity += quantity;
+    } else {
+      newItems.push({ ...item, quantity });
+    }
+
+    setItems(newItems);
+    await syncCart(newItems);
+  };
+
+  const updateQuantity = async (id: string, quantity: number) => {
+    if (quantity <= 0) {
+      await removeItem(id);
+      return;
+    }
+
+    const newItems = items.map((item) =>
+      item.id === id ? { ...item, quantity } : item,
+    );
+    setItems(newItems);
+    await syncCart(newItems);
+  };
+
+  const removeItem = async (id: string) => {
+    const newItems = items.filter((item) => item.id !== id);
+    setItems(newItems);
+    await syncCart(newItems);
+  };
+
+  const clearCart = async () => {
+    setItems([]);
+    if (user) {
+      try {
+        await fetch("/api/cart", { method: "DELETE" });
+      } catch (error) {
+        console.error("Error limpiando carrito:", error);
+      }
+    } else {
+      localStorage.removeItem(CART_STORAGE_KEY);
+    }
+    window.dispatchEvent(new Event("cart-updated"));
+  };
+
+  const getItemCount = () => {
+    return items.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const getSubtotal = () => {
+    return items.reduce((total, item) => total + item.price * item.quantity, 0);
+  };
+
+  const getTotal = () => {
+    const subtotal = getSubtotal();
+    const shipping = subtotal > 0 ? 150 : 0;
+    const tax = subtotal * 0.16;
+    return subtotal + shipping + tax;
+  };
+
+  return {
+    items,
+    addItem,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    itemCount: getItemCount(),
+    subtotal: getSubtotal(),
+    total: getTotal(),
+    isLoaded,
+  };
+}

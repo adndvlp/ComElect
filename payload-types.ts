@@ -72,6 +72,7 @@ export interface Config {
     categories: Category;
     orders: Order;
     'restoration-orders': RestorationOrder;
+    cart: Cart;
     media: Media;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -85,6 +86,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'restoration-orders': RestorationOrdersSelect<false> | RestorationOrdersSelect<true>;
+    cart: CartSelect<false> | CartSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -232,6 +234,14 @@ export interface Product {
   sortOrder?: number | null;
   isActive?: boolean | null;
   /**
+   * ID del producto en Stripe
+   */
+  stripeProductId?: string | null;
+  /**
+   * ID del precio en Stripe
+   */
+  stripePriceId?: string | null;
+  /**
    * Peso en kg
    */
   weight?: number | null;
@@ -326,7 +336,22 @@ export interface Category {
 export interface Order {
   id: number;
   orderNumber: string;
-  customer: number | User;
+  /**
+   * Usuario registrado (opcional para compras de invitados)
+   */
+  customer?: (number | null) | User;
+  /**
+   * Email del invitado si no hay usuario registrado
+   */
+  guestEmail?: string | null;
+  /**
+   * Nombre del invitado
+   */
+  guestName?: string | null;
+  /**
+   * Teléfono del invitado
+   */
+  guestPhone?: string | null;
   items: {
     product: number | Product;
     quantity: number;
@@ -422,6 +447,28 @@ export interface RestorationOrder {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cart".
+ */
+export interface Cart {
+  id: number;
+  user: number | User;
+  items?:
+    | {
+        product: number | Product;
+        quantity: number;
+        size?: string | null;
+        customization?: {
+          name?: string | null;
+          number?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -463,6 +510,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'restoration-orders';
         value: number | RestorationOrder;
+      } | null)
+    | ({
+        relationTo: 'cart';
+        value: number | Cart;
       } | null)
     | ({
         relationTo: 'media';
@@ -581,6 +632,8 @@ export interface ProductsSelect<T extends boolean = true> {
   isBestseller?: T;
   sortOrder?: T;
   isActive?: T;
+  stripeProductId?: T;
+  stripePriceId?: T;
   weight?: T;
   seo?:
     | T
@@ -614,6 +667,9 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface OrdersSelect<T extends boolean = true> {
   orderNumber?: T;
   customer?: T;
+  guestEmail?: T;
+  guestName?: T;
+  guestPhone?: T;
   items?:
     | T
     | {
@@ -684,6 +740,29 @@ export interface RestorationOrdersSelect<T extends boolean = true> {
     | {
         before?: T;
         after?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cart_select".
+ */
+export interface CartSelect<T extends boolean = true> {
+  user?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        quantity?: T;
+        size?: T;
+        customization?:
+          | T
+          | {
+              name?: T;
+              number?: T;
+            };
         id?: T;
       };
   updatedAt?: T;

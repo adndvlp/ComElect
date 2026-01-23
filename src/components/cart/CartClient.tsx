@@ -4,46 +4,19 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
+import { useCart } from "@/src/hooks/useCart";
 import styles from "./CartClient.module.css";
 
-interface CartItem {
-  id: string;
-  title: string;
-  team: string;
-  price: number;
-  quantity: number;
-  size: string;
-  image: string;
-}
-
-// Mock data - will be replaced with real cart context later
-const MOCK_CART_ITEMS: CartItem[] = [
-  {
-    id: "1",
-    title: "Manchester City Away Jersey",
-    team: "Manchester City",
-    price: 89.99,
-    quantity: 1,
-    size: "L",
-    image: "/api/media/file/front.jpeg",
-  },
-  {
-    id: "2",
-    title: "Real Madrid Home Jersey",
-    team: "Real Madrid",
-    price: 94.99,
-    quantity: 2,
-    size: "M",
-    image: "/api/media/file/front.jpeg",
-  },
-];
-
 export default function CartClient() {
-  const [cartItems, setCartItems] = useState<CartItem[]>(MOCK_CART_ITEMS);
+  const { items, updateQuantity, removeItem, itemCount, subtotal, total } =
+    useCart();
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+
+  const shipping = subtotal > 0 ? 150 : 0;
+  const tax = subtotal * 0.16;
 
   // GSAP Animations
   useEffect(() => {
@@ -58,9 +31,11 @@ export default function CartClient() {
 
       // Items stagger animation
       if (itemsRef.current) {
-        const items = itemsRef.current.querySelectorAll(`.${styles.cartItem}`);
+        const itemElements = itemsRef.current.querySelectorAll(
+          `.${styles.cartItem}`,
+        );
         gsap.fromTo(
-          items,
+          itemElements,
           {
             x: -100,
             opacity: 0,
@@ -89,16 +64,18 @@ export default function CartClient() {
     }, containerRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [items]);
 
-  const updateQuantity = (id: string, newQuantity: number) => {
+  const handleUpdateQuantity = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
 
-    const items = itemsRef.current?.querySelectorAll(`.${styles.cartItem}`);
-    const itemIndex = cartItems.findIndex((item) => item.id === id);
+    const itemElements = itemsRef.current?.querySelectorAll(
+      `.${styles.cartItem}`,
+    );
+    const itemIndex = items.findIndex((item) => item.id === id);
 
-    if (items && items[itemIndex]) {
-      gsap.to(items[itemIndex], {
+    if (itemElements && itemElements[itemIndex]) {
+      gsap.to(itemElements[itemIndex], {
         scale: 1.05,
         duration: 0.2,
         yoyo: true,
@@ -107,19 +84,17 @@ export default function CartClient() {
       });
     }
 
-    setCartItems(
-      cartItems.map((item) =>
-        item.id === id ? { ...item, quantity: newQuantity } : item,
-      ),
-    );
+    updateQuantity(id, newQuantity);
   };
 
-  const removeItem = (id: string) => {
-    const items = itemsRef.current?.querySelectorAll(`.${styles.cartItem}`);
-    const itemIndex = cartItems.findIndex((item) => item.id === id);
+  const handleRemoveItem = (id: string) => {
+    const itemElements = itemsRef.current?.querySelectorAll(
+      `.${styles.cartItem}`,
+    );
+    const itemIndex = items.findIndex((item) => item.id === id);
 
-    if (items && items[itemIndex]) {
-      gsap.to(items[itemIndex], {
+    if (itemElements && itemElements[itemIndex]) {
+      gsap.to(itemElements[itemIndex], {
         x: -200,
         opacity: 0,
         height: 0,
@@ -127,21 +102,13 @@ export default function CartClient() {
         duration: 0.5,
         ease: "power3.in",
         onComplete: () => {
-          setCartItems(cartItems.filter((item) => item.id !== id));
+          removeItem(id);
         },
       });
     } else {
-      setCartItems(cartItems.filter((item) => item.id !== id));
+      removeItem(id);
     }
   };
-
-  const subtotal = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
-  const shipping = subtotal > 0 ? 9.99 : 0;
-  const tax = subtotal * 0.16; // 16% IVA
-  const total = subtotal + shipping + tax;
 
   return (
     <div className={styles.container} ref={containerRef}>
@@ -153,15 +120,14 @@ export default function CartClient() {
       {/* Header */}
       <div className={styles.header} ref={headerRef}>
         <h1 className={styles.title}>Tu Carrito</h1>
-        {cartItems.length > 0 && (
+        {items.length > 0 && (
           <p className={styles.itemCount}>
-            {cartItems.length}{" "}
-            {cartItems.length === 1 ? "producto" : "productos"}
+            {itemCount} {itemCount === 1 ? "producto" : "productos"}
           </p>
         )}
       </div>
 
-      {cartItems.length === 0 ? (
+      {items.length === 0 ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon}>
             <svg
@@ -187,11 +153,11 @@ export default function CartClient() {
         <div className={styles.content}>
           {/* Cart Items */}
           <div className={styles.itemsSection} ref={itemsRef}>
-            {cartItems.map((item) => (
+            {items.map((item) => (
               <div key={item.id} className={styles.cartItem}>
                 <div className={styles.itemImage}>
                   <Image
-                    src={item.image}
+                    src={item.image || "/api/media/file/front.jpeg"}
                     alt={item.title}
                     fill
                     className={styles.image}
@@ -199,16 +165,19 @@ export default function CartClient() {
                 </div>
 
                 <div className={styles.itemDetails}>
-                  <p className={styles.itemTeam}>{item.team}</p>
                   <h3 className={styles.itemTitle}>{item.title}</h3>
-                  <p className={styles.itemSize}>Talla: {item.size}</p>
+                  <p className={styles.itemPrice}>
+                    ${item.price.toFixed(2)} MXN
+                  </p>
                 </div>
 
                 <div className={styles.itemActions}>
                   <div className={styles.quantityControl}>
                     <button
                       className={styles.quantityButton}
-                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                      onClick={() =>
+                        handleUpdateQuantity(item.id, item.quantity - 1)
+                      }
                       aria-label="Disminuir cantidad"
                     >
                       <svg
@@ -225,7 +194,9 @@ export default function CartClient() {
                     <span className={styles.quantity}>{item.quantity}</span>
                     <button
                       className={styles.quantityButton}
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      onClick={() =>
+                        handleUpdateQuantity(item.id, item.quantity + 1)
+                      }
                       aria-label="Aumentar cantidad"
                     >
                       <svg
@@ -242,13 +213,13 @@ export default function CartClient() {
                     </button>
                   </div>
 
-                  <p className={styles.itemPrice}>
+                  <p className={styles.itemTotal}>
                     ${(item.price * item.quantity).toFixed(2)}
                   </p>
 
                   <button
                     className={styles.removeButton}
-                    onClick={() => removeItem(item.id)}
+                    onClick={() => handleRemoveItem(item.id)}
                     aria-label="Eliminar producto"
                   >
                     <svg
@@ -298,7 +269,9 @@ export default function CartClient() {
 
               <div className={styles.summaryRow}>
                 <span className={styles.totalLabel}>Total</span>
-                <span className={styles.totalValue}>${total.toFixed(2)}</span>
+                <span className={styles.totalValue}>
+                  ${total.toFixed(2)} MXN
+                </span>
               </div>
 
               <Link href="/checkout" className={styles.checkoutButton}>

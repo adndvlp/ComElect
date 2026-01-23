@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { syncStripeProduct } from "../hooks/syncStripeProduct";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -8,6 +9,9 @@ export const Products: CollectionConfig = {
   },
   access: {
     read: () => true,
+  },
+  hooks: {
+    afterChange: [syncStripeProduct],
   },
   fields: [
     {
@@ -162,6 +166,24 @@ export const Products: CollectionConfig = {
       defaultValue: true,
       admin: {
         position: "sidebar",
+      },
+    },
+    {
+      name: "stripeProductId",
+      type: "text",
+      admin: {
+        position: "sidebar",
+        description: "ID del producto en Stripe",
+        readOnly: true,
+      },
+    },
+    {
+      name: "stripePriceId",
+      type: "text",
+      admin: {
+        position: "sidebar",
+        description: "ID del precio en Stripe",
+        readOnly: true,
       },
     },
     {

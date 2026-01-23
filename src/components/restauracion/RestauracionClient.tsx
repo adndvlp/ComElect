@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
@@ -10,20 +11,25 @@ import { MdBrush } from "react-icons/md";
 import { FaTools } from "react-icons/fa";
 import { AiFillStar } from "react-icons/ai";
 import { RiShieldCheckFill } from "react-icons/ri";
+import { useAuth } from "@/src/hooks/useAuth";
 import styles from "./RestauracionClient.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function RestauracionClient() {
+  const router = useRouter();
+  const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const processRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
   const [formData, setFormData] = useState({
-    name: "",
-    email: "",
+    name: user?.name || "",
+    email: user?.email || "",
     phone: "",
     jerseyTeam: "",
     jerseyYear: "",
@@ -31,6 +37,17 @@ export default function RestauracionClient() {
     serviceType: "",
     description: "",
   });
+
+  // Update form when user loads
+  useEffect(() => {
+    if (user) {
+      setFormData((prev) => ({
+        ...prev,
+        name: user.name || "",
+        email: user.email || "",
+      }));
+    }
+  }, [user]);
 
   // GSAP Animations
   useEffect(() => {
@@ -136,10 +153,56 @@ export default function RestauracionClient() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
-    // Aquí se conectará con el CMS después
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/orders/restoration/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...formData,
+          customerEmail: formData.email,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setShowSuccess(true);
+
+        // Reset form
+        setFormData({
+          name: user?.name || "",
+          email: user?.email || "",
+          phone: "",
+          jerseyTeam: "",
+          jerseyYear: "",
+          condition: "",
+          serviceType: "",
+          description: "",
+        });
+
+        // Redirect after 2 seconds
+        setTimeout(() => {
+          if (user) {
+            router.push("/cuenta");
+          } else {
+            router.push("/rastrear-pedido");
+          }
+        }, 2000);
+      } else {
+        alert(data.message || "Error al enviar la solicitud");
+      }
+    } catch (error) {
+      console.error("Error submitting restoration request:", error);
+      alert("Error al enviar la solicitud. Por favor intenta nuevamente.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -371,6 +434,12 @@ export default function RestauracionClient() {
           Completa el formulario y te contactaremos en menos de 24 horas
         </p>
 
+        {showSuccess && (
+          <div className={styles.successMessage}>
+            ✓ Solicitud enviada exitosamente! Te contactaremos pronto.
+          </div>
+        )}
+
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.formRow}>
             <div className={styles.formGroup}>
@@ -512,8 +581,12 @@ export default function RestauracionClient() {
             />
           </div>
 
-          <button type="submit" className={styles.submitButton}>
-            Enviar Solicitud
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Enviando..." : "Enviar Solicitud"}
           </button>
         </form>
       </section>
