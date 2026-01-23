@@ -1,6 +1,6 @@
 .container {
   min-height: 100vh;
-  padding: var(--spacing-3xl) var(--spacing-xl);
+  padding: var(--spacing-xl) var(--spacing-xl);
   position: relative;
   overflow: hidden;
 }
@@ -538,15 +538,20 @@
 
 @media (max-width: 768px) {
   .container {
-    padding: var(--spacing-xl) var(--spacing-md);
+    padding: var(--spacing-lg) var(--spacing-md);
   }
 
   .title {
     font-size: clamp(2rem, 8vw, 3rem);
   }
 
+  .header {
+    margin-bottom: var(--spacing-lg);
+  }
+
   .cartItem {
     grid-template-columns: 80px 1fr;
+    padding: var(--spacing-md);
   }
 
   .itemImage {
@@ -558,7 +563,33 @@
     font-size: var(--font-size-base);
   }
 
+  .itemPrice {
+    font-size: var(--font-size-lg);
+  }
+
+  .itemActions {
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-sm);
+  }
+
+  .itemTotal {
+    font-size: var(--font-size-base);
+  }
+
   .summary {
     padding: var(--spacing-lg);
+  }
+
+  .emptyState {
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  .emptyIcon {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .emptyIcon svg {
+    width: 80px;
+    height: 80px;
   }
 }

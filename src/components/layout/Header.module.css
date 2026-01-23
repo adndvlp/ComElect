@@ -142,6 +142,26 @@
   padding: 0 4px;
 }
 
+.menuButton {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-brand-white);
+  transition: all var(--transition-fast);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.menuButton:hover {
+  background-color: rgba(255, 0, 0, 0.1);
+  color: var(--color-brand-red);
+  transform: scale(1.1);
+}
+
 @media (max-width: 768px) {
   .nav {
     display: none;
@@ -149,5 +169,15 @@
 
   .container {
     padding: 1rem 1.5rem;
+  }
+}
+
+@media (max-width: 320px) {
+  .accountButton {
+    display: none;
+  }
+
+  .container {
+    padding: 1rem 1rem;
   }
 }

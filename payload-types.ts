@@ -99,9 +99,13 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'about-page': AboutPage;
+    'restauracion-page': RestauracionPage;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'about-page': AboutPageSelect<false> | AboutPageSelect<true>;
+    'restauracion-page': RestauracionPageSelect<false> | RestauracionPageSelect<true>;
   };
   locale: null;
   user: User & {
@@ -895,6 +899,109 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about-page".
+ */
+export interface AboutPage {
+  id: number;
+  hero: {
+    title: string;
+    subtitle: string;
+    backgroundImage?: (number | null) | Media;
+  };
+  story: {
+    title?: string | null;
+    content: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    };
+    image?: (number | null) | Media;
+  };
+  mission?: {
+    title?: string | null;
+    description?: string | null;
+    icon?: ('heart' | 'star' | 'target' | 'trophy') | null;
+  };
+  vision?: {
+    title?: string | null;
+    description?: string | null;
+    icon?: ('eye' | 'compass' | 'rocket' | 'globe') | null;
+  };
+  values?:
+    | {
+        title: string;
+        description: string;
+        icon: 'shield' | 'check' | 'users' | 'tool' | 'award' | 'fire';
+        id?: string | null;
+      }[]
+    | null;
+  team?:
+    | {
+        name: string;
+        role: string;
+        bio?: string | null;
+        image?: (number | null) | Media;
+        social?: {
+          instagram?: string | null;
+          linkedin?: string | null;
+          twitter?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  stats?:
+    | {
+        number: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  gallery?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  cta?: {
+    title?: string | null;
+    description?: string | null;
+    buttonText?: string | null;
+    buttonLink?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "restauracion-page".
+ */
+export interface RestauracionPage {
+  id: number;
+  transformationGallery?:
+    | {
+        beforeImage: number | Media;
+        afterImage: number | Media;
+        title?: string | null;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -920,6 +1027,107 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         title?: T;
         description?: T;
         keywords?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about-page_select".
+ */
+export interface AboutPageSelect<T extends boolean = true> {
+  hero?:
+    | T
+    | {
+        title?: T;
+        subtitle?: T;
+        backgroundImage?: T;
+      };
+  story?:
+    | T
+    | {
+        title?: T;
+        content?: T;
+        image?: T;
+      };
+  mission?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        icon?: T;
+      };
+  vision?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        icon?: T;
+      };
+  values?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        icon?: T;
+        id?: T;
+      };
+  team?:
+    | T
+    | {
+        name?: T;
+        role?: T;
+        bio?: T;
+        image?: T;
+        social?:
+          | T
+          | {
+              instagram?: T;
+              linkedin?: T;
+              twitter?: T;
+            };
+        id?: T;
+      };
+  stats?:
+    | T
+    | {
+        number?: T;
+        label?: T;
+        id?: T;
+      };
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  cta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        buttonText?: T;
+        buttonLink?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "restauracion-page_select".
+ */
+export interface RestauracionPageSelect<T extends boolean = true> {
+  transformationGallery?:
+    | T
+    | {
+        beforeImage?: T;
+        afterImage?: T;
+        title?: T;
+        description?: T;
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

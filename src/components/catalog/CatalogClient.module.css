@@ -1,6 +1,6 @@
 .container {
   min-height: 100vh;
-  padding: var(--spacing-3xl) var(--spacing-xl);
+  padding: var(--spacing-xl) var(--spacing-xl);
   position: relative;
   overflow: hidden;
 }
@@ -350,7 +350,26 @@
   color: var(--color-brand-gray-light);
 }
 
-.restoredBadge,
+.restoredBadge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(
+    135deg,
+    var(--color-brand-red),
+    var(--color-brand-red-vibrant)
+  );
+  color: var(--color-brand-white);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(255, 0, 0, 0.3);
+}
+
 .bestsellerBadge {
   position: absolute;
   top: var(--spacing-sm);

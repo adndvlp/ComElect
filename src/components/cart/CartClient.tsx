@@ -67,7 +67,7 @@ export default function CartClient() {
     }, containerRef);
 
     return () => ctx.revert();
-  }, [items]);
+  }, []);
 
   const handleUpdateQuantity = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;

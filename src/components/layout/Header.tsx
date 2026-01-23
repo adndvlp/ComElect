@@ -3,12 +3,14 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Sidebar from "./Sidebar";
 import styles from "./Header.module.css";
 
 export default function Header() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -68,12 +70,6 @@ export default function Header() {
             Restauración
           </Link>
           <Link
-            href="/rastrear-pedido"
-            className={`${styles.navLink} ${pathname?.startsWith("/rastrear-pedido") ? styles.active : ""}`}
-          >
-            Rastrear Pedido
-          </Link>
-          <Link
             href="/nosotros"
             className={`${styles.navLink} ${pathname?.startsWith("/nosotros") ? styles.active : ""}`}
           >
@@ -102,7 +98,7 @@ export default function Header() {
 
           <Link
             href="/cuenta"
-            className={`${styles.iconButton} ${pathname === "/cuenta" ? styles.active : ""}`}
+            className={`${styles.iconButton} ${styles.accountButton} ${pathname === "/cuenta" ? styles.active : ""}`}
             aria-label="Cuenta"
           >
             <svg
@@ -117,8 +113,29 @@ export default function Header() {
               <path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2" />
             </svg>
           </Link>
+
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            className={styles.menuButton}
+            aria-label="Menú"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
         </div>
       </div>
+
+      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
     </header>
   );
 }

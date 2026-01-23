@@ -50,6 +50,9 @@ export function useCart() {
             // Ahora marcar como cargado
             setIsLoaded(true);
 
+            // Notificar al Header que el carrito se cargó
+            window.dispatchEvent(new Event("cart-updated"));
+
             // Migrar items de localStorage a DB si existen
             const localCart = localStorage.getItem(CART_STORAGE_KEY);
             if (localCart) {
@@ -84,6 +87,8 @@ export function useCart() {
             }
           }
           setIsLoaded(true); // Marcar como cargado para invitados también
+          // Notificar al Header que el carrito se cargó
+          window.dispatchEvent(new Event("cart-updated"));
         }
       } catch (error) {
         console.error("Error cargando carrito:", error);
@@ -93,6 +98,8 @@ export function useCart() {
           setItems(JSON.parse(savedCart));
         }
         setIsLoaded(true); // Marcar como cargado incluso si hay error
+        // Notificar al Header que el carrito se cargó
+        window.dispatchEvent(new Event("cart-updated"));
       }
     };
 

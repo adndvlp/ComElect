@@ -15,6 +15,8 @@ import { Cart } from "./src/payload/collections/Cart";
 
 // Import globals
 import { SiteSettings } from "./src/payload/globals/SiteSettings";
+import { AboutPage } from "./src/payload/globals/AboutPage";
+import { RestauracionPage } from "./src/payload/globals/RestauracionPage";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -40,7 +42,7 @@ export default buildConfig({
     Media,
   ],
 
-  globals: [SiteSettings],
+  globals: [SiteSettings, AboutPage, RestauracionPage],
 
   editor: lexicalEditor({}),
 

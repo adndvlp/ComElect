@@ -16,7 +16,31 @@ import styles from "./RestauracionClient.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function RestauracionClient() {
+interface Media {
+  id: string;
+  url: string;
+  alt?: string;
+}
+
+interface TransformationItem {
+  beforeImage: Media;
+  afterImage: Media;
+  title?: string;
+  description?: string;
+  id: string;
+}
+
+interface RestauracionData {
+  transformationGallery?: TransformationItem[];
+}
+
+interface RestauracionClientProps {
+  restauracionData: RestauracionData | null;
+}
+
+export default function RestauracionClient({
+  restauracionData,
+}: RestauracionClientProps) {
   const router = useRouter();
   const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -105,11 +129,11 @@ export default function RestauracionClient() {
         );
       }
 
-      // Gallery Items Animation
+      // Gallery Items Animation - solo si hay items
       const galleryItems = galleryRef.current?.querySelectorAll(
         `.${styles.galleryItem}`,
       );
-      if (galleryItems) {
+      if (galleryItems && galleryItems.length > 0) {
         gsap.fromTo(
           galleryItems,
           {
@@ -146,7 +170,7 @@ export default function RestauracionClient() {
     }, containerRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [restauracionData?.transformationGallery]);
 
   const handleInputChange = (
     e: React.ChangeEvent<
@@ -335,37 +359,54 @@ export default function RestauracionClient() {
         </div>
       </section>
 
-      {/* Gallery Section */}
-      <section className={styles.gallery} ref={galleryRef}>
-        <h2 className={styles.sectionTitle}>Antes & Después</h2>
-        <p className={styles.sectionSubtitle}>
-          Mira la transformación que hacemos con cada jersey
-        </p>
-        <div className={styles.galleryGrid}>
-          {[1, 2, 3, 4, 5, 6].map((item) => (
-            <div key={item} className={styles.galleryItem}>
-              <div className={styles.beforeAfter}>
-                <div className={styles.beforeLabel}>ANTES</div>
-                <div className={styles.afterLabel}>DESPUÉS</div>
-              </div>
-              <div className={styles.placeholderImage}>
-                <svg
-                  width="80"
-                  height="80"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <polyline points="21 15 16 10 5 21" />
-                </svg>
-              </div>
+      {/* Gallery Section - Solo si hay datos del CMS */}
+      {restauracionData?.transformationGallery &&
+        restauracionData.transformationGallery.length > 0 && (
+          <section className={styles.gallery} ref={galleryRef}>
+            <h2 className={styles.sectionTitle}>Antes & Después</h2>
+            <p className={styles.sectionSubtitle}>
+              Mira la transformación que hacemos con cada jersey
+            </p>
+            <div className={styles.galleryGrid}>
+              {restauracionData.transformationGallery.map((item) => (
+                <div key={item.id} className={styles.galleryItem}>
+                  <div className={styles.beforeAfter}>
+                    <div className={styles.beforeLabel}>ANTES</div>
+                    <div className={styles.afterLabel}>DESPUÉS</div>
+                  </div>
+                  <div className={styles.imageContainer}>
+                    <Image
+                      src={item.beforeImage.url}
+                      alt={
+                        item.beforeImage.alt || "Jersey antes de restauración"
+                      }
+                      fill
+                      className={styles.beforeImage}
+                      sizes="(max-width: 768px) 50vw, 33vw"
+                    />
+                    <Image
+                      src={item.afterImage.url}
+                      alt={
+                        item.afterImage.alt || "Jersey después de restauración"
+                      }
+                      fill
+                      className={styles.afterImage}
+                      sizes="(max-width: 768px) 50vw, 33vw"
+                    />
+                  </div>
+                  {item.title && (
+                    <h3 className={styles.galleryItemTitle}>{item.title}</h3>
+                  )}
+                  {item.description && (
+                    <p className={styles.galleryItemDescription}>
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
+        )}
 
       {/* Services Section */}
       <section className={styles.services}>

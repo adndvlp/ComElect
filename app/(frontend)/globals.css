@@ -58,7 +58,13 @@ body {
 }
 
 main {
-  padding-top: 80px; /* Altura del header */
+  padding-top: 60px; /* Altura del header */
+}
+
+@media (max-width: 768px) {
+  main {
+    padding-top: 50px; /* Menos padding en mobile */
+  }
 }
 
 a {

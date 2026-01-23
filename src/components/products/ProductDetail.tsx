@@ -284,6 +284,11 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </button>
             </div>
           </div>
+          {showSuccess && (
+            <div className={styles.successMessage}>
+              ✓ Producto agregado al carrito
+            </div>
+          )}
 
           {/* Botón de compra */}
           <button
@@ -302,12 +307,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             </svg>
             Agregar al Carrito
           </button>
-
-          {showSuccess && (
-            <div className={styles.successMessage}>
-              ✓ Producto agregado al carrito
-            </div>
-          )}
 
           {/* Características */}
           <div className={styles.features}>

@@ -381,6 +381,72 @@
   color: var(--color-brand-red);
 }
 
+.imageContainer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.beforeImage,
+.afterImage {
+  object-fit: cover;
+  transition: opacity 0.4s ease;
+}
+
+.beforeImage {
+  opacity: 1;
+  z-index: 1;
+}
+
+.afterImage {
+  opacity: 0;
+  z-index: 2;
+}
+
+.galleryItem:hover .beforeImage {
+  opacity: 0;
+}
+
+.galleryItem:hover .afterImage {
+  opacity: 1;
+}
+
+.galleryItemTitle {
+  position: absolute;
+  bottom: var(--spacing-lg);
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  z-index: 3;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s ease;
+}
+
+.galleryItemDescription {
+  position: absolute;
+  bottom: var(--spacing-md);
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  z-index: 3;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s ease;
+}
+
+.galleryItem:hover .galleryItemTitle,
+.galleryItem:hover .galleryItemDescription {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .placeholderImage {
   width: 100%;
   height: 100%;

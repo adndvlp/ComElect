@@ -169,7 +169,6 @@ export default function ProductShowcaseClient({
                       </span>
                     </div>
                   )}
-                  <div className={styles.badge}>{category}</div>
                   {product.isRestored && (
                     <div className={styles.restoredBadge}>
                       <svg

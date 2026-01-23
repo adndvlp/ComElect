@@ -356,6 +356,15 @@
 
   .buttonRow {
     grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 1rem;
+  }
+
+  .nextButton,
+  .submitButton,
+  .backButton {
+    width: 100%;
   }
 
   .progressBar {

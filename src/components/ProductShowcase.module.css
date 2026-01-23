@@ -142,7 +142,7 @@
 .restoredBadge {
   position: absolute;
   top: 1rem;
-  left: 1rem;
+  right: 1rem;
   padding: 0.5rem 1rem;
   background: linear-gradient(
     135deg,
