@@ -52,7 +52,7 @@ export default function RestauracionClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [formData, setFormData] = useState({
-    name: user?.name || "",
+    name: user?.firstName || "",
     email: user?.email || "",
     phone: "",
     jerseyTeam: "",
@@ -67,7 +67,7 @@ export default function RestauracionClient({
     if (user) {
       setFormData((prev) => ({
         ...prev,
-        name: user.name || "",
+        name: user.firstName || "",
         email: user.email || "",
       }));
     }
@@ -77,31 +77,42 @@ export default function RestauracionClient({
   useEffect(() => {
     const ctx = gsap.context(() => {
       // Hero Animation
-      gsap.from(heroRef.current?.querySelector(`.${styles.heroTitle}`), {
-        y: 100,
-        opacity: 0,
-        duration: 1,
-        ease: "power4.out",
-        clearProps: "all",
-      });
+      const heroTitle = heroRef.current?.querySelector(`.${styles.heroTitle}`);
+      if (heroTitle) {
+        gsap.from(heroTitle, {
+          y: 100,
+          opacity: 0,
+          duration: 1,
+          ease: "power4.out",
+          clearProps: "all",
+        });
+      }
 
-      gsap.from(heroRef.current?.querySelector(`.${styles.heroSubtitle}`), {
-        y: 80,
-        opacity: 0,
-        duration: 1,
-        delay: 0.2,
-        ease: "power4.out",
-        clearProps: "all",
-      });
+      const heroSubtitle = heroRef.current?.querySelector(
+        `.${styles.heroSubtitle}`,
+      );
+      if (heroSubtitle) {
+        gsap.from(heroSubtitle, {
+          y: 80,
+          opacity: 0,
+          duration: 1,
+          delay: 0.2,
+          ease: "power4.out",
+          clearProps: "all",
+        });
+      }
 
-      gsap.from(heroRef.current?.querySelector(`.${styles.heroCTA}`), {
-        y: 60,
-        opacity: 0,
-        duration: 1,
-        delay: 0.4,
-        ease: "power4.out",
-        clearProps: "all",
-      });
+      const heroCTA = heroRef.current?.querySelector(`.${styles.heroCTA}`);
+      if (heroCTA) {
+        gsap.from(heroCTA, {
+          y: 60,
+          opacity: 0,
+          duration: 1,
+          delay: 0.4,
+          ease: "power4.out",
+          clearProps: "all",
+        });
+      }
 
       // Process Steps Animation
       const steps = processRef.current?.querySelectorAll(`.${styles.step}`);
@@ -156,17 +167,20 @@ export default function RestauracionClient({
       }
 
       // Form Animation
-      gsap.from(formRef.current, {
-        y: 100,
-        opacity: 0,
-        duration: 1,
-        ease: "power4.out",
-        scrollTrigger: {
-          trigger: formRef.current,
-          start: "top 70%",
-        },
-        clearProps: "all",
-      });
+      const formElement = formRef.current;
+      if (formElement) {
+        gsap.from(formElement, {
+          y: 100,
+          opacity: 0,
+          duration: 1,
+          ease: "power4.out",
+          scrollTrigger: {
+            trigger: formElement,
+            start: "top 70%",
+          },
+          clearProps: "all",
+        });
+      }
     }, containerRef);
 
     return () => ctx.revert();
@@ -206,7 +220,7 @@ export default function RestauracionClient({
 
         // Reset form
         setFormData({
-          name: user?.name || "",
+          name: user?.firstName || "",
           email: user?.email || "",
           phone: "",
           jerseyTeam: "",

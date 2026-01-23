@@ -28,7 +28,6 @@ export default buildConfig({
     user: "users",
     meta: {
       titleSuffix: "- MR.V Admin",
-      favicon: "/favicon.ico",
     },
   },
 

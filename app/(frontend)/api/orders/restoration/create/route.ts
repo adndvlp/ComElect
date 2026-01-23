@@ -57,16 +57,15 @@ export async function POST(req: NextRequest) {
     const restorationOrder = await payload.create({
       collection: "restoration-orders",
       data: {
-        customer: customer || undefined,
-        guestName: !customer ? name : undefined,
-        guestEmail: !customer ? email : undefined,
-        guestPhone: !customer ? phone : undefined,
+        customerName: name,
+        customerEmail: email,
+        customerPhone: phone || "",
         jerseyTeam,
         jerseyYear: jerseyYear || undefined,
         condition,
         serviceType,
         description,
-        status: "pending_review",
+        status: "pendiente",
       },
     });
 

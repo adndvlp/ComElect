@@ -212,9 +212,9 @@ export default function CatalogClient({
                 <button
                   key={cat.id}
                   className={`${styles.categoryButton} ${
-                    selectedCategory === cat.id ? styles.active : ""
+                    selectedCategory === String(cat.id) ? styles.active : ""
                   }`}
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => setSelectedCategory(String(cat.id))}
                 >
                   {cat.name}
                 </button>

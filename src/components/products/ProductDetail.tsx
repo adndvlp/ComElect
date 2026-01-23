@@ -134,7 +134,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
     await addItem(
       {
-        id: product.id,
+        id: String(product.id),
         title: product.title,
         price: product.price,
         image:
