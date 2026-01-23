@@ -91,6 +91,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         scale: 0.95,
         duration: 1,
         ease: "power3.out",
+        clearProps: "all",
       });
 
       // Animación de entrada de la info
@@ -100,6 +101,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         duration: 1,
         delay: 0.2,
         ease: "power3.out",
+        clearProps: "all",
       });
 
       // Animación del precio
@@ -109,6 +111,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         duration: 0.6,
         delay: 0.4,
         ease: "back.out(1.7)",
+        clearProps: "all",
       });
 
       // Animación de la descripción
@@ -118,6 +121,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         duration: 0.8,
         delay: 0.5,
         ease: "power2.out",
+        clearProps: "all",
       });
     });
 

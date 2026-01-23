@@ -26,6 +26,7 @@ export function FadeInSection({ children, delay = 0 }: FadeInSectionProps) {
         duration: 0.8,
         delay,
         ease: "power2.out",
+        clearProps: "all",
       },
     );
   }, [delay]);

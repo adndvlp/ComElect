@@ -139,10 +139,7 @@ export interface User {
   firstName: string;
   lastName: string;
   role: 'admin' | 'editor' | 'customer';
-  /**
-   * ID del cliente en Conekta
-   */
-  conektaCustomerId?: string | null;
+  stripeCustomerId?: string | null;
   addresses?:
     | {
         street?: string | null;
@@ -388,10 +385,7 @@ export interface Order {
   };
   status: 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
   paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
-  /**
-   * ID de la orden en Conekta
-   */
-  conektaOrderId?: string | null;
+  stripePaymentIntentId?: string | null;
   trackingNumber?: string | null;
   notes?: string | null;
   updatedAt: string;
@@ -579,7 +573,7 @@ export interface UsersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   role?: T;
-  conektaCustomerId?: T;
+  stripeCustomerId?: T;
   addresses?:
     | T
     | {
@@ -712,7 +706,7 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   status?: T;
   paymentStatus?: T;
-  conektaOrderId?: T;
+  stripePaymentIntentId?: T;
   trackingNumber?: T;
   notes?: T;
   updatedAt?: T;

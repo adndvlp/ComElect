@@ -19,6 +19,7 @@ export default function CheckoutSuccessClient() {
         scale: 0.9,
         duration: 0.8,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       // Checkmark animation
@@ -31,6 +32,7 @@ export default function CheckoutSuccessClient() {
             duration: 1.5,
             ease: "power2.out",
             delay: 0.3,
+            clearProps: "all",
           });
         }
 
@@ -40,6 +42,7 @@ export default function CheckoutSuccessClient() {
           duration: 1,
           ease: "elastic.out(1, 0.5)",
           delay: 0.2,
+          clearProps: "all",
         });
       }
 
@@ -51,6 +54,7 @@ export default function CheckoutSuccessClient() {
         stagger: 0.15,
         ease: "power3.out",
         delay: 0.8,
+        clearProps: "all",
       });
     }, containerRef);
 

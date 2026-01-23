@@ -45,6 +45,7 @@ export default function CuentaClient() {
           opacity: 0,
           duration: 0.8,
           ease: "power4.out",
+          clearProps: "all",
         });
 
         gsap.from(`.${styles.section}`, {
@@ -54,6 +55,7 @@ export default function CuentaClient() {
           stagger: 0.2,
           ease: "power3.out",
           delay: 0.3,
+          clearProps: "all",
         });
       }, containerRef);
 

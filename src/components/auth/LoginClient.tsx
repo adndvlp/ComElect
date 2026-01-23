@@ -25,14 +25,19 @@ export default function LoginClient() {
         ease: "power4.out",
       });
 
-      gsap.from(formRef.current?.children || [], {
-        y: 30,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power3.out",
-        delay: 0.3,
-      });
+      // Animar elementos del form uno por uno para mejor control
+      if (formRef.current) {
+        const elements = gsap.utils.toArray(formRef.current.children);
+        gsap.from(elements, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.1,
+          ease: "power3.out",
+          delay: 0.3,
+          clearProps: "all", // Limpia las propiedades después de la animación
+        });
+      }
     }, containerRef);
 
     return () => ctx.revert();

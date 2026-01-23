@@ -23,6 +23,7 @@ export default function Hero() {
         opacity: 0,
         duration: 1.2,
         delay: 0.3,
+        clearProps: "all",
       })
         .from(
           subtitleRef.current,
@@ -30,6 +31,7 @@ export default function Hero() {
             y: 50,
             opacity: 0,
             duration: 1,
+            clearProps: "all",
           },
           "-=0.6",
         )
@@ -39,6 +41,7 @@ export default function Hero() {
             y: 30,
             opacity: 0,
             duration: 0.8,
+            clearProps: "all",
           },
           "-=0.4",
         );

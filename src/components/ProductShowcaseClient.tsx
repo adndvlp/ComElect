@@ -33,6 +33,7 @@ export default function ProductShowcaseClient({
         },
         opacity: 0,
         y: 50,
+        clearProps: "all",
       });
 
       // Animación de las tarjetas con stagger
@@ -52,6 +53,7 @@ export default function ProductShowcaseClient({
           duration: 0.8,
           delay: index * 0.1,
           ease: "power3.out",
+          clearProps: "all",
         });
 
         // Efecto hover con GSAP

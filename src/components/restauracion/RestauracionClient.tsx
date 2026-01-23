@@ -58,6 +58,7 @@ export default function RestauracionClient() {
         opacity: 0,
         duration: 1,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       gsap.from(heroRef.current?.querySelector(`.${styles.heroSubtitle}`), {
@@ -66,6 +67,7 @@ export default function RestauracionClient() {
         duration: 1,
         delay: 0.2,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       gsap.from(heroRef.current?.querySelector(`.${styles.heroCTA}`), {
@@ -74,6 +76,7 @@ export default function RestauracionClient() {
         duration: 1,
         delay: 0.4,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       // Process Steps Animation
@@ -97,6 +100,7 @@ export default function RestauracionClient() {
               trigger: processRef.current,
               start: "top 70%",
             },
+            clearProps: "all",
           },
         );
       }
@@ -122,6 +126,7 @@ export default function RestauracionClient() {
               trigger: galleryRef.current,
               start: "top 70%",
             },
+            clearProps: "all",
           },
         );
       }
@@ -136,6 +141,7 @@ export default function RestauracionClient() {
           trigger: formRef.current,
           start: "top 70%",
         },
+        clearProps: "all",
       });
     }, containerRef);
 

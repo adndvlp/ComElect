@@ -69,6 +69,7 @@ export default function CatalogClient({
         opacity: 0,
         duration: 1,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       // Grid items stagger animation
@@ -94,6 +95,7 @@ export default function CatalogClient({
               trigger: gridRef.current,
               start: "top 80%",
             },
+            clearProps: "all",
           },
         );
       }

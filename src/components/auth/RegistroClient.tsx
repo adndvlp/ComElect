@@ -28,16 +28,21 @@ export default function RegistroClient() {
         scale: 0.95,
         duration: 0.8,
         ease: "power4.out",
+        clearProps: "all",
       });
 
-      gsap.from(formRef.current?.children || [], {
-        y: 30,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power3.out",
-        delay: 0.3,
-      });
+      if (formRef.current) {
+        const elements = gsap.utils.toArray(formRef.current.children);
+        gsap.from(elements, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.1,
+          ease: "power3.out",
+          delay: 0.3,
+          clearProps: "all",
+        });
+      }
     }, containerRef);
 
     return () => ctx.revert();

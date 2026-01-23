@@ -27,6 +27,7 @@ export default function CartClient() {
         opacity: 0,
         duration: 0.8,
         ease: "power4.out",
+        clearProps: "all",
       });
 
       // Items stagger animation
@@ -49,6 +50,7 @@ export default function CartClient() {
             stagger: 0.1,
             ease: "power3.out",
             delay: 0.3,
+            clearProps: "all",
           },
         );
       }
@@ -60,6 +62,7 @@ export default function CartClient() {
         duration: 0.8,
         ease: "power4.out",
         delay: 0.5,
+        clearProps: "all",
       });
     }, containerRef);
 
