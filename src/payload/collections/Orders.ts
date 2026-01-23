@@ -1,0 +1,164 @@
+import { CollectionConfig } from "payload";
+
+export const Orders: CollectionConfig = {
+  slug: "orders",
+  admin: {
+    useAsTitle: "orderNumber",
+    defaultColumns: ["orderNumber", "customer", "total", "status", "createdAt"],
+  },
+  access: {
+    read: ({ req: { user } }) => {
+      if (user?.role === "admin" || user?.role === "editor") {
+        return true;
+      }
+      return {
+        customer: {
+          equals: user?.id,
+        },
+      };
+    },
+  },
+  fields: [
+    {
+      name: "orderNumber",
+      type: "text",
+      required: true,
+      unique: true,
+      admin: {
+        readOnly: true,
+      },
+      hooks: {
+        beforeChange: [
+          ({ value }) => {
+            if (!value) {
+              return `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+            }
+            return value;
+          },
+        ],
+      },
+    },
+    {
+      name: "customer",
+      type: "relationship",
+      relationTo: "users",
+      required: true,
+    },
+    {
+      name: "items",
+      type: "array",
+      required: true,
+      fields: [
+        {
+          name: "product",
+          type: "relationship",
+          relationTo: "products",
+          required: true,
+        },
+        {
+          name: "quantity",
+          type: "number",
+          required: true,
+          min: 1,
+        },
+        {
+          name: "price",
+          type: "number",
+          required: true,
+          admin: {
+            description: "Precio en el momento de la compra",
+          },
+        },
+      ],
+    },
+    {
+      name: "subtotal",
+      type: "number",
+      required: true,
+    },
+    {
+      name: "shipping",
+      type: "number",
+      required: true,
+      defaultValue: 0,
+    },
+    {
+      name: "tax",
+      type: "number",
+      required: true,
+      defaultValue: 0,
+    },
+    {
+      name: "total",
+      type: "number",
+      required: true,
+    },
+    {
+      name: "shippingAddress",
+      type: "group",
+      fields: [
+        { name: "street", type: "text", required: true },
+        { name: "city", type: "text", required: true },
+        { name: "state", type: "text", required: true },
+        { name: "zipCode", type: "text", required: true },
+        { name: "country", type: "text", required: true },
+      ],
+    },
+    {
+      name: "billingAddress",
+      type: "group",
+      fields: [
+        { name: "street", type: "text" },
+        { name: "city", type: "text" },
+        { name: "state", type: "text" },
+        { name: "zipCode", type: "text" },
+        { name: "country", type: "text" },
+      ],
+    },
+    {
+      name: "status",
+      type: "select",
+      required: true,
+      defaultValue: "pending",
+      options: [
+        { label: "Pendiente", value: "pending" },
+        { label: "Pagada", value: "paid" },
+        { label: "En Proceso", value: "processing" },
+        { label: "Enviada", value: "shipped" },
+        { label: "Entregada", value: "delivered" },
+        { label: "Cancelada", value: "cancelled" },
+        { label: "Reembolsada", value: "refunded" },
+      ],
+    },
+    {
+      name: "paymentStatus",
+      type: "select",
+      required: true,
+      defaultValue: "pending",
+      options: [
+        { label: "Pendiente", value: "pending" },
+        { label: "Completado", value: "completed" },
+        { label: "Fallido", value: "failed" },
+        { label: "Reembolsado", value: "refunded" },
+      ],
+    },
+    {
+      name: "stripePaymentIntentId",
+      type: "text",
+      admin: {
+        position: "sidebar",
+      },
+    },
+    {
+      name: "trackingNumber",
+      type: "text",
+      admin: {
+        position: "sidebar",
+      },
+    },
+    {
+      name: "notes",
+      type: "textarea",
+    },
+  ],
+};
