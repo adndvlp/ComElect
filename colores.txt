@@ -1,0 +1,33 @@
+¡Claro! Aquí están los colores HEX principales de tu logo MR.V:
+
+## Paleta de colores principal:
+
+**Rojo principal:**
+- `#FF0000` o `#E31E24` (rojo vibrante del personaje)
+- `#C41E3A` (rojo más oscuro para sombras)
+
+**Negro:**
+- `#000000` (fondo y contornos)
+- `#1A1A1A` (negro suave para fondos de UI)
+
+**Blanco:**
+- `#FFFFFF` (cuernos, letras, detalles)
+- `#F5F5F5` (blanco suave para textos)
+
+**Grises (para acentos):**
+- `#808080` (gris medio)
+- `#404040` (gris oscuro)
+
+## Sugerencias para tu app:
+
+**Colores primarios:**
+- Fondo: `#000000` o `#1A1A1A`
+- Acento principal: `#FF0000`
+- Texto: `#FFFFFF`
+
+**Colores secundarios:**
+- Botones activos: `#E31E24`
+- Botones hover: `#C41E3A`
+- Bordes/divisores: `#404040`
+
+Este esquema mantendrá la identidad fuerte y atrevida de tu marca MR.V con ese contraste dramático rojo-negro que tiene el logo.
