@@ -17,6 +17,38 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-12-15.clover",
 });
 
+// Función para extraer texto plano de richText de Lexical
+const extractPlainText = (richText: any): string | undefined => {
+  if (!richText) return undefined;
+
+  // Si ya es un string, retornarlo
+  if (typeof richText === "string") return richText;
+
+  // Si es un objeto Lexical, extraer el texto
+  try {
+    if (richText.root && richText.root.children) {
+      let text = "";
+
+      const extractFromChildren = (children: any[]): void => {
+        children.forEach((child: any) => {
+          if (child.type === "text" && child.text) {
+            text += child.text + " ";
+          } else if (child.children) {
+            extractFromChildren(child.children);
+          }
+        });
+      };
+
+      extractFromChildren(richText.root.children);
+      return text.trim() || undefined;
+    }
+  } catch (error) {
+    console.warn("  ⚠ No se pudo extraer texto de description");
+  }
+
+  return undefined;
+};
+
 async function syncProducts() {
   try {
     console.log("🚀 Iniciando sincronización de productos con Stripe...\n");
@@ -58,7 +90,7 @@ async function syncProducts() {
         if (!stripeProduct) {
           stripeProduct = await stripe.products.create({
             name: product.title,
-            description: product.description || undefined,
+            description: extractPlainText(product.description),
             metadata: {
               payloadId: product.id,
               slug: product.slug,
@@ -81,7 +113,7 @@ async function syncProducts() {
           // Actualizar producto existente
           await stripe.products.update(stripeProduct.id, {
             name: product.title,
-            description: product.description || undefined,
+            description: extractPlainText(product.description),
             metadata: {
               payloadId: product.id,
               slug: product.slug,
