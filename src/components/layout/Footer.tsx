@@ -26,11 +26,11 @@ export default async function Footer() {
         <div className={styles.grid}>
           <div className={styles.column}>
             <div className={styles.brandLogo}>
-              <img
+              {/* <img
                 src="/logo.png"
                 alt="MR.V Logo"
                 className={styles.logoImage}
-              />
+              /> */}
               <h3 className={styles.title}>MR.V</h3>
             </div>
             <p className={styles.description}>
@@ -144,7 +144,7 @@ export default async function Footer() {
 
         <div className={styles.bottom}>
           <p className={styles.copyright}>
-            © 2026 MR.V. Todos los derechos reservados.
+            © {new Date().getFullYear()} MR.V. Todos los derechos reservados.
           </p>
           <div className={styles.legal}>
             <Link href="/privacidad" className={styles.legalLink}>

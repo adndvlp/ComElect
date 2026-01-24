@@ -495,12 +495,6 @@ export default function RestauracionClient({
           Completa el formulario y te contactaremos en menos de 24 horas
         </p>
 
-        {showSuccess && (
-          <div className={styles.successMessage}>
-            ✓ Solicitud enviada exitosamente! Te contactaremos pronto.
-          </div>
-        )}
-
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.formRow}>
             <div className={styles.formGroup}>
@@ -650,6 +644,11 @@ export default function RestauracionClient({
             {isSubmitting ? "Enviando..." : "Enviar Solicitud"}
           </button>
         </form>
+        {showSuccess && (
+          <div className={styles.successMessage}>
+            ✓ Solicitud enviada exitosamente! Te contactaremos pronto.
+          </div>
+        )}
       </section>
     </div>
   );

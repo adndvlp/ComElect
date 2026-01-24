@@ -1,5 +1,6 @@
 import { CollectionConfig } from "payload";
 import { syncStripeProduct } from "../hooks/syncStripeProduct";
+import { isAdminOrEditor } from "../access";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -8,7 +9,11 @@ export const Products: CollectionConfig = {
     defaultColumns: ["title", "price", "stock", "isActive"],
   },
   access: {
-    read: () => true,
+    read: () => true, // Todos pueden leer productos
+    create: isAdminOrEditor,
+    update: isAdminOrEditor,
+    delete: isAdminOrEditor,
+    admin: isAdminOrEditor,
   },
   hooks: {
     afterChange: [syncStripeProduct],

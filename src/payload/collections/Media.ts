@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { isAdminOrEditor } from "../access";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -28,7 +29,11 @@ export const Media: CollectionConfig = {
     mimeTypes: ["image/*"],
   },
   access: {
-    read: () => true,
+    read: () => true, // Todos pueden ver imágenes
+    create: isAdminOrEditor,
+    update: isAdminOrEditor,
+    delete: isAdminOrEditor,
+    admin: isAdminOrEditor,
   },
   fields: [
     {

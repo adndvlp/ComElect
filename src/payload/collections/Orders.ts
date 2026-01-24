@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { isAdminOrEditor } from "../access";
 
 export const Orders: CollectionConfig = {
   slug: "orders",
@@ -8,15 +9,21 @@ export const Orders: CollectionConfig = {
   },
   access: {
     read: ({ req: { user } }) => {
-      if (user?.role === "admin" || user?.role === "editor") {
+      if (!user) return false;
+      if (user.role === "admin" || user.role === "editor") {
         return true;
       }
+      // Customers solo pueden ver sus propias órdenes
       return {
         customer: {
-          equals: user?.id,
+          equals: user.id,
         },
       };
     },
+    create: () => true, // Cualquiera puede crear una orden (proceso de checkout)
+    update: isAdminOrEditor, // Solo admins/editores pueden actualizar órdenes
+    delete: isAdminOrEditor,
+    admin: isAdminOrEditor, // Solo admins/editores en el panel de admin
   },
   fields: [
     {

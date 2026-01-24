@@ -1,1 +1,1 @@
-{"extends": ["nixpacks"], "phases": {"setup": {"nixPkgs": ["nodejs_20"]}}}
+{ "extends": ["nixpacks"], "phases": { "setup": { "nixPkgs": ["nodejs_20"] } } }

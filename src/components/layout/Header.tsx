@@ -53,7 +53,7 @@ export default function Header() {
       <div className={styles.container}>
         <Link href="/" className={styles.logo}>
           <img src="/logo.png" alt="MR.V Logo" className={styles.logoImage} />
-          <span className={styles.logoText}>MR.V</span>
+          {/* <span className={styles.logoText}>MR.V</span> */}
         </Link>
 
         <nav className={styles.nav}>

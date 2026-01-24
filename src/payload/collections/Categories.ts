@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { isAdminOrEditor } from "../access";
 
 export const Categories: CollectionConfig = {
   slug: "categories",
@@ -6,7 +7,11 @@ export const Categories: CollectionConfig = {
     useAsTitle: "name",
   },
   access: {
-    read: () => true,
+    read: () => true, // Todos pueden leer categorías
+    create: isAdminOrEditor,
+    update: isAdminOrEditor,
+    delete: isAdminOrEditor,
+    admin: isAdminOrEditor,
   },
   fields: [
     {

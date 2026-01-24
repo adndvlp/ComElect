@@ -1,4 +1,10 @@
 import { CollectionConfig } from "payload";
+import { isAdmin, isAdminOrEditor, isAdminOrSelf } from "../access";
+
+const isAdminOrEditorForHidden = ({ user }: any) => {
+  if (!user) return true; // Hide for non-authenticated
+  return user.role === "customer"; // Hide for customers
+};
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -7,9 +13,33 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: "email",
+    // Solo admins y editores pueden ver esta colección en el admin
+    hidden: isAdminOrEditorForHidden,
   },
   access: {
-    read: () => true,
+    // Crear: cualquiera puede crear cuenta (registro público)
+    create: () => true,
+
+    // Leer: usuarios pueden leer su propia info, admins/editores pueden leer todo
+    read: ({ req: { user } }) => {
+      if (!user) return false;
+      if (user.role === "admin" || user.role === "editor") return true;
+      // Los customers solo pueden leer su propia información
+      return {
+        id: {
+          equals: user.id,
+        },
+      };
+    },
+
+    // Actualizar: usuarios pueden actualizar su propia info, admins pueden actualizar todo
+    update: isAdminOrSelf,
+
+    // Eliminar: solo admins
+    delete: isAdmin,
+
+    // Admin panel: solo admins y editores
+    admin: isAdminOrEditor,
   },
   fields: [
     {

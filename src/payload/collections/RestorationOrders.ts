@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { isAdminOrEditor } from "../access";
 
 export const RestorationOrders: CollectionConfig = {
   slug: "restoration-orders",
@@ -14,7 +15,15 @@ export const RestorationOrders: CollectionConfig = {
     group: "Órdenes",
   },
   access: {
-    read: () => true,
+    read: ({ req: { user } }) => {
+      if (!user) return false;
+      // Solo admins/editores pueden ver todas las órdenes de restauración
+      return user.role === "admin" || user.role === "editor";
+    },
+    create: () => true, // Cualquiera puede crear una orden de restauración (formulario público)
+    update: isAdminOrEditor,
+    delete: isAdminOrEditor,
+    admin: isAdminOrEditor,
   },
   fields: [
     {
