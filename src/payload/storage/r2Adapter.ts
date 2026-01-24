@@ -58,8 +58,8 @@ export function r2Adapter(): Adapter {
     generateURL({ filename, prefix }) {
       const host = process.env.NEXT_PUBLIC_MEDIA_HOSTNAME as string | undefined;
       if (host) {
-        // Public Buckets: https://pub-<accountid>.r2.dev/<bucket>/<key>
-        return `https://${host}/${bucket}/${getKey(filename, prefix)}`;
+        // Public Buckets: https://pub-<accountid>.r2.dev/<key>
+        return `https://${host}/${getKey(filename, prefix)}`;
       }
       // Fallback to S3 endpoint-style URL
       return `${endpoint.replace(/\/$/, "")}/${bucket}/${getKey(filename, prefix)}`;
@@ -71,7 +71,7 @@ export function r2Adapter(): Adapter {
     ) {
       const host = process.env.NEXT_PUBLIC_MEDIA_HOSTNAME as string | undefined;
       const url = host
-        ? `https://${host}/${bucket}/${args.params.filename}`
+        ? `https://${host}/${args.params.filename}`
         : `${endpoint.replace(/\/$/, "")}/${bucket}/${args.params.filename}`;
       return new Response(null, { status: 302, headers: { Location: url } });
     },
