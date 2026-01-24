@@ -9,6 +9,8 @@ export const metadata = {
     "Explora nuestra colección completa de jerseys de fútbol auténticos y restaurados",
 };
 
+export const dynamic = 'force-dynamic';
+
 export default async function CatalogPage({
   searchParams,
 }: {

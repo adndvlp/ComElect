@@ -5,6 +5,8 @@ export const metadata = {
   description: "Consulta el estado de tu pedido",
 };
 
+export const dynamic = 'force-dynamic';
+
 export default function RastrearPedidoPage() {
   return <RastrearPedidoClient />;
 }
