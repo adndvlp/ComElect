@@ -1,6 +1,6 @@
 import RastrearPedidoClient from "@/src/components/orders/RastrearPedidoClient";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Rastrear Pedido | MrV Jerseys",

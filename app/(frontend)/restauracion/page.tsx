@@ -1,6 +1,6 @@
 import RestauracionClient from "@/src/components/restauracion/RestauracionClient";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Servicio de Restauración | MrV Jerseys",

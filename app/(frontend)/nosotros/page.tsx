@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import AboutClient from "@/src/components/about/AboutClient";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Nosotros - MR.V",

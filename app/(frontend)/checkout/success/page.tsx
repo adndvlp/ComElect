@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import CheckoutSuccessClient from "@/src/components/checkout/CheckoutSuccessClient";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Compra Exitosa | MrV Jerseys",

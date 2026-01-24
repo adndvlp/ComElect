@@ -1,6 +1,6 @@
 import RegistroClient from "@/src/components/auth/RegistroClient";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Registro | MrV Jerseys",
