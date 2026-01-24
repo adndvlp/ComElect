@@ -71,6 +71,7 @@ export default buildConfig({
         media: {
           adapter: r2Adapter(),
           disableLocalStorage: true,
+          disablePayloadAccessControl: true,
         },
       },
     }),
