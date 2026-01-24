@@ -10,19 +10,6 @@ interface ProductPageProps {
   }>;
 }
 
-export async function generateStaticParams() {
-  const payload = await getPayload({ config });
-
-  const products = await payload.find({
-    collection: "products",
-    limit: 1000,
-  });
-
-  return products.docs.map((product) => ({
-    slug: product.slug,
-  }));
-}
-
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const payload = await getPayload({ config });
