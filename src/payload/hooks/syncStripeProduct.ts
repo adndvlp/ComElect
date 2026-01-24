@@ -1,9 +1,16 @@
 import Stripe from "stripe";
 import { CollectionAfterChangeHook } from "payload";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-  apiVersion: "2024-12-18.acacia",
-});
+// Lazy initialization to avoid build-time errors
+let stripe: Stripe | null = null;
+const getStripe = () => {
+  if (!stripe && process.env.STRIPE_SECRET_KEY) {
+    stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2024-12-18.acacia",
+    });
+  }
+  return stripe;
+};
 
 // Función para extraer texto plano de richText de Lexical
 const extractPlainText = (richText: any): string | undefined => {
@@ -43,7 +50,8 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
   req,
 }) => {
   // Solo sincronizar si Stripe está configurado
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const stripeClient = getStripe();
+  if (!stripeClient) {
     console.warn(
       "⚠️ STRIPE_SECRET_KEY no configurada. Saltando sincronización.",
     );
@@ -60,10 +68,10 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
       // Si ya tiene un stripeProductId, actualizar el producto existente
       if (doc.stripeProductId) {
         try {
-          stripeProduct = await stripe.products.retrieve(doc.stripeProductId);
+          stripeProduct = await stripeClient.products.retrieve(doc.stripeProductId);
 
           // Actualizar producto
-          stripeProduct = await stripe.products.update(doc.stripeProductId, {
+          stripeProduct = await stripeClient.products.update(doc.stripeProductId, {
             name: doc.title,
             description: extractPlainText(doc.description),
             active: doc.isActive || true,
@@ -85,7 +93,7 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
 
       // Si no existe, crear nuevo producto
       if (!stripeProduct) {
-        stripeProduct = await stripe.products.create({
+        stripeProduct = await stripeClient.products.create({
           name: doc.title,
           description: extractPlainText(doc.description),
           active: doc.isActive || true,
@@ -101,7 +109,7 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
       const priceAmount = Math.round(doc.price * 100); // Convertir a centavos
 
       // Buscar precio existente
-      const existingPrices = await stripe.prices.list({
+      const existingPrices = await stripeClient.prices.list({
         product: stripeProduct.id,
         active: true,
       });
@@ -117,11 +125,11 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
       } else {
         // Desactivar precios antiguos
         for (const oldPrice of existingPrices.data) {
-          await stripe.prices.update(oldPrice.id, { active: false });
+          await stripeClient.prices.update(oldPrice.id, { active: false });
         }
 
         // Crear nuevo precio
-        stripePrice = await stripe.prices.create({
+        stripePrice = await stripeClient.prices.create({
           product: stripeProduct.id,
           unit_amount: priceAmount,
           currency: "mxn",

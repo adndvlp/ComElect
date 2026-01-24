@@ -1,8 +1,27 @@
 import Stripe from "stripe";
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2025-01-27.acacia",
-  typescript: true,
+// Lazy initialization to avoid build-time errors
+let stripeInstance: Stripe | null = null;
+
+export const getStripe = () => {
+  if (!stripeInstance && process.env.STRIPE_SECRET_KEY) {
+    stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-01-27.acacia",
+      typescript: true,
+    });
+  }
+  return stripeInstance;
+};
+
+// For backwards compatibility
+export const stripe = new Proxy({} as Stripe, {
+  get(target, prop) {
+    const instance = getStripe();
+    if (!instance) {
+      throw new Error('Stripe not initialized. STRIPE_SECRET_KEY is required.');
+    }
+    return (instance as any)[prop];
+  }
 });
 
 export const formatAmountForStripe = (amount: number): number => {
