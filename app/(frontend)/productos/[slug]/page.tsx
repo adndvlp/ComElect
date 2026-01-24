@@ -4,6 +4,8 @@ import config from "@payload-config";
 import ProductDetail from "@/src/components/products/ProductDetail";
 import type { Product } from "@/payload-types";
 
+export const dynamic = 'force-dynamic';
+
 interface ProductPageProps {
   params: Promise<{
     slug: string;
