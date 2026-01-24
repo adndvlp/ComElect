@@ -204,7 +204,6 @@ export interface Product {
    * Precio antes del descuento
    */
   compareAtPrice?: number | null;
-  sku: string;
   images: {
     image: number | Media;
     id?: string | null;
@@ -249,10 +248,6 @@ export interface Product {
    * ID del precio en Stripe
    */
   stripePriceId?: string | null;
-  /**
-   * Peso en kg
-   */
-  weight?: number | null;
   seo?: {
     /**
      * Máximo 60 caracteres
@@ -619,7 +614,6 @@ export interface ProductsSelect<T extends boolean = true> {
   description?: T;
   price?: T;
   compareAtPrice?: T;
-  sku?: T;
   images?:
     | T
     | {
@@ -642,7 +636,6 @@ export interface ProductsSelect<T extends boolean = true> {
   isActive?: T;
   stripeProductId?: T;
   stripePriceId?: T;
-  weight?: T;
   seo?:
     | T
     | {

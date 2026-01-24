@@ -67,15 +67,6 @@ export const Products: CollectionConfig = {
       },
     },
     {
-      name: "sku",
-      type: "text",
-      required: true,
-      unique: true,
-      admin: {
-        position: "sidebar",
-      },
-    },
-    {
       name: "images",
       type: "array",
       required: true,
@@ -190,13 +181,6 @@ export const Products: CollectionConfig = {
         position: "sidebar",
         description: "ID del precio en Stripe",
         readOnly: true,
-      },
-    },
-    {
-      name: "weight",
-      type: "number",
-      admin: {
-        description: "Peso en kg",
       },
     },
     {
