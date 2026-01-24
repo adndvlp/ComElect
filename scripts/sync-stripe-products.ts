@@ -173,7 +173,10 @@ async function syncProducts() {
 
         console.log(`  ✅ ${product.title} sincronizado correctamente`);
       } catch (error) {
-        console.error(`  ❌ Error procesando ${product.title}:`, error.message);
+        console.error(
+          `  ❌ Error procesando ${product.title}:`,
+          error instanceof Error ? error.message : error,
+        );
       }
     }
 
