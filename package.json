@@ -26,6 +26,7 @@
     "@payloadcms/next": "^3.73.0",
     "@payloadcms/plugin-cloud-storage": "^3.73.0",
     "@payloadcms/richtext-lexical": "^3.73.0",
+    "@payloadcms/translations": "^3.73.0",
     "@payloadcms/ui": "^3.73.0",
     "@stripe/react-stripe-js": "^5.4.1",
     "@stripe/stripe-js": "^8.6.4",

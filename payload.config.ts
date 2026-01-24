@@ -5,6 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
 import { r2Adapter } from "./src/payload/storage/r2Adapter";
+import { es } from "@payloadcms/translations/languages/es";
 
 // Import collections
 import { Users } from "./src/payload/collections/Users";
@@ -31,6 +32,10 @@ export default buildConfig({
     meta: {
       titleSuffix: "- MR.V Admin",
     },
+  },
+
+  i18n: {
+    supportedLanguages: { es },
   },
 
   collections: [
