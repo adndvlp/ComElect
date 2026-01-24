@@ -18,10 +18,10 @@ export const stripe = new Proxy({} as Stripe, {
   get(target, prop) {
     const instance = getStripe();
     if (!instance) {
-      throw new Error('Stripe not initialized. STRIPE_SECRET_KEY is required.');
+      throw new Error("Stripe not initialized. STRIPE_SECRET_KEY is required.");
     }
     return (instance as any)[prop];
-  }
+  },
 });
 
 export const formatAmountForStripe = (amount: number): number => {

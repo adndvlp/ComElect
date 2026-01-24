@@ -68,18 +68,23 @@ export const syncStripeProduct: CollectionAfterChangeHook = async ({
       // Si ya tiene un stripeProductId, actualizar el producto existente
       if (doc.stripeProductId) {
         try {
-          stripeProduct = await stripeClient.products.retrieve(doc.stripeProductId);
+          stripeProduct = await stripeClient.products.retrieve(
+            doc.stripeProductId,
+          );
 
           // Actualizar producto
-          stripeProduct = await stripeClient.products.update(doc.stripeProductId, {
-            name: doc.title,
-            description: extractPlainText(doc.description),
-            active: doc.isActive || true,
-            metadata: {
-              payloadId: doc.id,
-              slug: doc.slug,
+          stripeProduct = await stripeClient.products.update(
+            doc.stripeProductId,
+            {
+              name: doc.title,
+              description: extractPlainText(doc.description),
+              active: doc.isActive || true,
+              metadata: {
+                payloadId: doc.id,
+                slug: doc.slug,
+              },
             },
-          });
+          );
           console.log(
             `  ✓ Producto actualizado en Stripe (${stripeProduct.id})`,
           );
