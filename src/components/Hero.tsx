@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./Hero.module.css";
@@ -81,7 +82,10 @@ export default function Hero() {
         </p>
 
         <div ref={ctaRef} className={styles.cta}>
-          <button className={styles.primaryButton}>
+          <Link
+            href="/productos?restaurados=true"
+            className={styles.primaryButton}
+          >
             Ver Jerseys Restaurados
             <svg
               className={styles.arrow}
@@ -97,10 +101,10 @@ export default function Hero() {
                 strokeLinecap="round"
               />
             </svg>
-          </button>
-          <button className={styles.secondaryButton}>
+          </Link>
+          <Link href="/restauracion" className={styles.secondaryButton}>
             Servicio de Restauración
-          </button>
+          </Link>
         </div>
       </div>
 
