@@ -10,9 +10,10 @@
   position: relative;
   z-index: 10;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(300px, 400px) 1fr;
   gap: var(--spacing-3xl);
   align-items: start;
+  padding: 0 var(--spacing-3xl);
 }
 
 /* ===== SECCIÓN DE IMAGEN ===== */
@@ -24,7 +25,7 @@
 .mainImage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   border-radius: 24px;
   overflow: hidden;
   background: linear-gradient(
@@ -38,7 +39,7 @@
 }
 
 .image {
-  object-fit: scale-down;
+  object-fit: contain;
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -506,8 +507,15 @@
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1024px) {
   .productGrid {
+    padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .productGrid {
     grid-template-columns: 1fr;
     gap: var(--spacing-2xl);
+    padding: 0;
   }
 
   .imageSection {
@@ -516,12 +524,8 @@
   }
 
   .container {
-    padding: calc(var(--spacing-2xl) + 80px) var(--spacing-md)
-      var(--spacing-2xl);
+    padding: var(--spacing-2xl) var(--spacing-md);
   }
-}
-
-@media (max-width: 640px) {
   .title {
     font-size: clamp(1.5rem, 5vw, 2rem);
   }
