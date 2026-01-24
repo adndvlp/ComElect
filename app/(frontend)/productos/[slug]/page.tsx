@@ -10,18 +10,8 @@ interface ProductPageProps {
   }>;
 }
 
-export async function generateStaticParams() {
-  const payload = await getPayload({ config });
-
-  const products = await payload.find({
-    collection: "products",
-    limit: 1000,
-  });
-
-  return products.docs.map((product) => ({
-    slug: product.slug,
-  }));
-}
+// Hacer la página dinámica - se genera bajo demanda
+export const dynamic = 'force-dynamic';
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;

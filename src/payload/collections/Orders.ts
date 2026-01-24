@@ -23,7 +23,8 @@ export const Orders: CollectionConfig = {
     create: () => true, // Cualquiera puede crear una orden (proceso de checkout)
     update: isAdminOrEditor, // Solo admins/editores pueden actualizar órdenes
     delete: isAdminOrEditor,
-    admin: ({ req: { user } }) => !!user && (user.role === 'admin' || user.role === 'editor'),
+    admin: ({ req: { user } }) =>
+      !!user && (user.role === "admin" || user.role === "editor"),
   },
   fields: [
     {
