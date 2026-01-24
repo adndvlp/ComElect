@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import Link from 'next/link'
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { ShoppingBag, Sparkles, ArrowDown } from 'lucide-react'
+import { ShoppingBag, Sparkles, ArrowDown, ArrowRight } from 'lucide-react'
 
 export function HeroSection() {
   const heroRef = useRef<HTMLDivElement>(null)
