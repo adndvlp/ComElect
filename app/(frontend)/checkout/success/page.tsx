@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import CheckoutSuccessClient from "@/src/components/checkout/CheckoutSuccessClient";
 
 export const metadata = {
@@ -5,6 +6,14 @@ export const metadata = {
   description: "Tu pedido ha sido procesado exitosamente",
 };
 
-export default function CheckoutSuccessPage() {
+function SuccessContent() {
   return <CheckoutSuccessClient />;
+}
+
+export default function CheckoutSuccessPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Cargando...</div>}>
+      <SuccessContent />
+    </Suspense>
+  );
 }

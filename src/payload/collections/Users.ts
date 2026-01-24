@@ -39,7 +39,7 @@ export const Users: CollectionConfig = {
     delete: isAdmin,
 
     // Admin panel: solo admins y editores
-    admin: isAdminOrEditor,
+    admin: ({ req: { user } }) => !!user && (user.role === 'admin' || user.role === 'editor'),
   },
   fields: [
     {

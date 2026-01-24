@@ -11,7 +11,7 @@ export const Categories: CollectionConfig = {
     create: isAdminOrEditor,
     update: isAdminOrEditor,
     delete: isAdminOrEditor,
-    admin: isAdminOrEditor,
+    admin: ({ req: { user } }) => !!user && (user.role === 'admin' || user.role === 'editor'),
   },
   fields: [
     {

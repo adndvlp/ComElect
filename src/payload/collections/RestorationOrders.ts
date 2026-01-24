@@ -23,7 +23,7 @@ export const RestorationOrders: CollectionConfig = {
     create: () => true, // Cualquiera puede crear una orden de restauración (formulario público)
     update: isAdminOrEditor,
     delete: isAdminOrEditor,
-    admin: isAdminOrEditor,
+    admin: ({ req: { user } }) => !!user && (user.role === 'admin' || user.role === 'editor'),
   },
   fields: [
     {
