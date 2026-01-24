@@ -5,8 +5,6 @@ export const metadata = {
   description: "Crea tu cuenta en MrV Jerseys",
 };
 
-export const dynamic = 'force-dynamic';
-
 export default function RegistroPage() {
   return <RegistroClient />;
 }

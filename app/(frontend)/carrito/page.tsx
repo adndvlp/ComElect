@@ -5,8 +5,6 @@ export const metadata = {
   description: "Revisa tu carrito de compras y procede al pago",
 };
 
-export const dynamic = 'force-dynamic';
-
 export default function CartPage() {
   return <CartClient />;
 }

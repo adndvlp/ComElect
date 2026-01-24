@@ -6,8 +6,6 @@ export const metadata = {
     "Restauramos tu jersey favorito con calidad profesional. Solicita tu presupuesto ahora.",
 };
 
-export const dynamic = 'force-dynamic';
-
 async function getRestauracionData() {
   try {
     const res = await fetch(

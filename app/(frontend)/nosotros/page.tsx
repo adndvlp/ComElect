@@ -7,8 +7,6 @@ export const metadata: Metadata = {
     "Conoce nuestra historia, misión y el equipo detrás de MR.V. Más que jerseys, creamos experiencias que conectan pasiones.",
 };
 
-export const dynamic = 'force-dynamic';
-
 async function getAboutData() {
   try {
     const res = await fetch(
