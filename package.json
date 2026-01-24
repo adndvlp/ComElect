@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "payload migrate && next build",
-    "start": "next start",
+    "build": "next build",
+    "start": "payload migrate && next start",
     "lint": "eslint",
     "payload": "payload",
     "generate:types": "payload generate:types",
