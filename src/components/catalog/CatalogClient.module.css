@@ -326,9 +326,9 @@
 }
 
 .productImage {
-  object-fit: scale-down;
-  padding: var(--spacing-sm);
+  object-fit: contain;
   transition: transform var(--transition-base);
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.1));
 }
 
 .productCard:hover .productImage {
