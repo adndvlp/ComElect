@@ -316,7 +316,7 @@
 .imageWrapper {
   position: relative;
   width: 100%;
-  padding-bottom: 100%;
+  padding-bottom: 133.33%; /* 4:3 ratio (más alto que ancho) */
   background: linear-gradient(
     135deg,
     var(--color-brand-black-soft),
