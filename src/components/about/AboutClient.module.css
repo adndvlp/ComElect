@@ -460,7 +460,7 @@
 
 .statNumber {
   font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 900;
+  font-weight: 600;
   background: linear-gradient(
     135deg,
     var(--color-brand-red),
