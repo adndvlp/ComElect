@@ -5,6 +5,8 @@ export const metadata = {
   description: "Gestiona tu cuenta y pedidos",
 };
 
+export const dynamic = 'force-dynamic';
+
 export default function CuentaPage() {
   return <CuentaClient />;
 }

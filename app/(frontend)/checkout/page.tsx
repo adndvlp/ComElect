@@ -5,6 +5,8 @@ export const metadata = {
   description: "Completa tu compra de forma segura",
 };
 
+export const dynamic = 'force-dynamic';
+
 export default function CheckoutPage() {
   return <CheckoutClient />;
 }
