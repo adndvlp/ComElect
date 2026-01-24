@@ -3,6 +3,8 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
 import { fileURLToPath } from "url";
+import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
+import { r2Adapter } from "./src/payload/storage/r2Adapter";
 
 // Import collections
 import { Users } from "./src/payload/collections/Users";
@@ -62,4 +64,15 @@ export default buildConfig({
       fileSize: 5000000,
     },
   },
+
+  plugins: [
+    cloudStoragePlugin({
+      collections: {
+        media: {
+          adapter: r2Adapter(),
+          disableLocalStorage: true,
+        },
+      },
+    }),
+  ],
 });

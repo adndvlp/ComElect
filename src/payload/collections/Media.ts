@@ -4,7 +4,6 @@ import { isAdminOrEditor } from "../access";
 export const Media: CollectionConfig = {
   slug: "media",
   upload: {
-    staticDir: "media",
     imageSizes: [
       {
         name: "thumbnail",

@@ -114,6 +114,41 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51SsgTOBcxmp0XVu5u4DudHwksr5bz1DzLErS
 STRIPE_SECRET_KEY=sk_test_51SsgTOBcxmp0XVu5ngcexC2PjooaOoB5tXJeZXtrLjCCWOC9rSyprgVlX8Fx2WNGd9wmbvRVgUEZNSP4qlrDwGDW00OCeFdZSH
 ```
 
+### 1.1 Almacenamiento de Imágenes en Cloudflare R2
+
+Para evitar el almacenamiento efímero en Railway, las imágenes de Payload se guardan en Cloudflare R2 (compatible con S3).
+
+Agrega estas variables al `.env.local` y al entorno de Railway:
+
+```env
+# Cloudflare R2 (S3-compatible)
+R2_ENDPOINT=https://<accountid>.r2.cloudflarestorage.com
+R2_BUCKET=<bucket-name>
+R2_ACCESS_KEY_ID=<r2-access-key-id>
+R2_SECRET_ACCESS_KEY=<r2-secret-access-key>
+
+# Host público para servir imágenes (sin protocolo)
+# Ejemplo: pub-<accountid>.r2.dev o media.example.com
+NEXT_PUBLIC_MEDIA_HOSTNAME=<public-r2-hostname>
+```
+
+Configuración en Cloudflare:
+
+- Crea un Bucket en R2 y genera Access Key + Secret.
+- Habilita acceso público al bucket (Public Buckets) o configura un dominio en Cloudflare que apunte al bucket.
+- Si usas Public Buckets, la URL será `https://pub-<accountid>.r2.dev/<bucket>/<key>` y el hostname para Next.js es `pub-<accountid>.r2.dev`.
+
+Notas:
+
+- En `payload.config.ts` se usa el plugin oficial `@payloadcms/plugin-cloud-storage` con el adaptador S3 apuntando a R2.
+- Se deshabilita el almacenamiento local para la colección `media`.
+- En `next.config.ts` se permite cargar imágenes desde el hostname definido en `NEXT_PUBLIC_MEDIA_HOSTNAME`.
+
+En Railway:
+
+- Define las mismas variables de entorno del bloque anterior.
+- Como el almacenamiento del contenedor es efímero, no se usarán carpetas locales para imágenes.
+
 ### 2. Instalación de Dependencias
 
 ```bash
