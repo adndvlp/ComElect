@@ -8,15 +8,47 @@ import { useCart } from "@/src/hooks/useCart";
 import styles from "./CartClient.module.css";
 
 export default function CartClient() {
-  const { items, updateQuantity, removeItem, itemCount, subtotal, total } =
-    useCart();
+  const { items, updateQuantity, removeItem, itemCount, subtotal } = useCart();
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  const shipping = subtotal > 0 ? 150 : 0;
-  const tax = subtotal * 0.16;
+  const [shipping, setShipping] = useState(150);
+  const [tax, setTax] = useState(0);
+  const [total, setTotal] = useState(0);
+
+  // Load settings and calculate totals
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch("/api/site-settings");
+        if (res.ok) {
+          const settings = await res.json();
+          const shippingCost =
+            subtotal > 0 &&
+            (settings.shipping.freeShippingThreshold === 0 ||
+              subtotal < settings.shipping.freeShippingThreshold)
+              ? settings.shipping.cost
+              : 0;
+          const taxAmount = subtotal * settings.tax.rate;
+          setShipping(shippingCost);
+          setTax(taxAmount);
+          setTotal(subtotal + shippingCost + taxAmount);
+          return;
+        }
+      } catch (error) {
+        console.error("Error loading settings:", error);
+      }
+      // Fallback to defaults
+      const shippingCost = subtotal > 0 ? 150 : 0;
+      const taxAmount = subtotal * 0.16;
+      setShipping(shippingCost);
+      setTax(taxAmount);
+      setTotal(subtotal + shippingCost + taxAmount);
+    };
+    loadSettings();
+  }, [subtotal]);
 
   // GSAP Animations
   useEffect(() => {

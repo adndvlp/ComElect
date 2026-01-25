@@ -176,8 +176,6 @@ function CheckoutForm({
       if (error) {
         setMessage(error.message || "Ocurrió un error al procesar el pago");
       } else if (paymentIntent && paymentIntent.status === "succeeded") {
-        console.log("✅ Pago exitoso, creando orden...");
-        console.log("📦 Items a enviar:", items);
         // Create order in database
         const orderRes = await fetch("/api/orders/create", {
           method: "POST",
@@ -198,6 +196,9 @@ function CheckoutForm({
 
         // Clear cart after successful order creation
         await clearCart();
+
+        // Redirect to success page
+        window.location.href = `/checkout/success?payment_intent=${paymentIntent.id}&order=${orderData.orderNumber}`;
       }
     } catch (err) {
       setMessage("Error inesperado. Por favor intenta de nuevo.");
@@ -469,6 +470,20 @@ export default function CheckoutClient() {
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { items, isLoaded, clearCart } = useCart();
+  const [settings, setSettings] = useState<any>(null);
+
+  // Load site settings
+  useEffect(() => {
+    fetch("/api/site-settings")
+      .then((res) => res.json())
+      .then((data) => setSettings(data))
+      .catch(() => {
+        setSettings({
+          shipping: { cost: 150, freeShippingThreshold: 0 },
+          tax: { rate: 0.16, included: false },
+        });
+      });
+  }, []);
 
   useEffect(() => {
     // Check if user is logged in
@@ -481,11 +496,8 @@ export default function CheckoutClient() {
   useEffect(() => {
     // Wait for cart to load before creating payment intent
     if (!isLoaded) {
-      console.log("⏳ Esperando a que el carrito termine de cargar...");
       return;
     }
-
-    console.log("🔍 Verificando items del carrito:", items);
 
     // Resetear error cuando items cambie
     setError(null);

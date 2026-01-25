@@ -64,40 +64,44 @@ export default function CatalogClient({
   useEffect(() => {
     const ctx = gsap.context(() => {
       // Header animation
-      gsap.from(headerRef.current, {
-        y: -100,
-        opacity: 0,
-        duration: 1,
-        ease: "power4.out",
-        clearProps: "all",
-      });
+      if (headerRef.current) {
+        gsap.from(headerRef.current, {
+          y: -100,
+          opacity: 0,
+          duration: 1,
+          ease: "power4.out",
+          clearProps: "all",
+        });
+      }
 
       // Grid items stagger animation
       if (gridRef.current) {
         const cards = gridRef.current.querySelectorAll(
           `.${styles.productCard}`,
         );
-        gsap.fromTo(
-          cards,
-          {
-            y: 100,
-            opacity: 0,
-            scale: 0.8,
-          },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.8,
-            stagger: 0.1,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: gridRef.current,
-              start: "top 80%",
+        if (cards.length > 0) {
+          gsap.fromTo(
+            cards,
+            {
+              y: 100,
+              opacity: 0,
+              scale: 0.8,
             },
-            clearProps: "all",
-          },
-        );
+            {
+              y: 0,
+              opacity: 1,
+              scale: 1,
+              duration: 0.8,
+              stagger: 0.1,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: gridRef.current,
+                start: "top 80%",
+              },
+              clearProps: "all",
+            },
+          );
+        }
       }
     }, containerRef);
 

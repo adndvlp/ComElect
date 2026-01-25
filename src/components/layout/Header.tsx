@@ -22,8 +22,26 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    // Update cart count from localStorage
-    const updateCartCount = () => {
+    // Update cart count from API or localStorage
+    const updateCartCount = async () => {
+      try {
+        // Try to get cart from API (for authenticated users)
+        const res = await fetch("/api/cart");
+        if (res.ok) {
+          const data = await res.json();
+          const count =
+            data.items?.reduce(
+              (total: number, item: any) => total + item.quantity,
+              0,
+            ) || 0;
+          setCartCount(count);
+          return;
+        }
+      } catch (error) {
+        // Fallback to localStorage for guests
+      }
+
+      // Fallback: get from localStorage
       const cart = localStorage.getItem("mrv-cart");
       if (cart) {
         try {

@@ -38,19 +38,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Get site settings for shipping and tax
+    const siteSettings = await payload.findGlobal({
+      slug: "site-settings",
+    });
+
+    const shippingCost = siteSettings.shipping?.cost || 150;
+    const taxRate = (siteSettings.tax?.rate || 16) / 100;
+
     // Calculate totals
     const subtotal = cartItems.reduce(
       (sum: number, item: any) => sum + item.price * item.quantity,
       0,
     );
-    const shipping = 150; // Fixed shipping for now
-    const tax = subtotal * 0.16; // 16% IVA
+    const shipping =
+      siteSettings.shipping?.freeShippingThreshold &&
+      subtotal >= siteSettings.shipping.freeShippingThreshold
+        ? 0
+        : shippingCost;
+    const tax = subtotal * taxRate;
     const total = subtotal + shipping + tax;
 
     // Create order - differentiate between guest and authenticated users
     const orderData: any = {
       items: cartItems.map((item: any) => ({
-        product: item.id,
+        product: Number(item.id),
         quantity: item.quantity,
         price: item.price,
       })),

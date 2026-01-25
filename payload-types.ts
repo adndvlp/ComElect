@@ -882,6 +882,26 @@ export interface SiteSetting {
     phone?: string | null;
     address?: string | null;
   };
+  shipping: {
+    /**
+     * Costo fijo de envío en pesos mexicanos
+     */
+    cost: number;
+    /**
+     * Monto mínimo para envío gratis (0 = desactivado)
+     */
+    freeShippingThreshold?: number | null;
+  };
+  tax: {
+    /**
+     * Porcentaje de IVA a aplicar (16% en México)
+     */
+    rate: number;
+    /**
+     * Si está activado, los precios mostrados ya incluyen IVA
+     */
+    included?: boolean | null;
+  };
   seo?: {
     title?: string | null;
     description?: string | null;
@@ -1013,6 +1033,18 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         email?: T;
         phone?: T;
         address?: T;
+      };
+  shipping?:
+    | T
+    | {
+        cost?: T;
+        freeShippingThreshold?: T;
+      };
+  tax?:
+    | T
+    | {
+        rate?: T;
+        included?: T;
       };
   seo?:
     | T

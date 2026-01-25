@@ -102,6 +102,69 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          label: "Envío y Pagos",
+          fields: [
+            {
+              name: "shipping",
+              type: "group",
+              label: "Configuración de Envío",
+              fields: [
+                {
+                  name: "cost",
+                  type: "number",
+                  label: "Costo de Envío (MXN)",
+                  required: true,
+                  defaultValue: 150,
+                  min: 0,
+                  admin: {
+                    description: "Costo fijo de envío en pesos mexicanos",
+                  },
+                },
+                {
+                  name: "freeShippingThreshold",
+                  type: "number",
+                  label: "Envío Gratis a partir de (MXN)",
+                  defaultValue: 0,
+                  min: 0,
+                  admin: {
+                    description:
+                      "Monto mínimo para envío gratis (0 = desactivado)",
+                  },
+                },
+              ],
+            },
+            {
+              name: "tax",
+              type: "group",
+              label: "Configuración de IVA",
+              fields: [
+                {
+                  name: "rate",
+                  type: "number",
+                  label: "Tasa de IVA (%)",
+                  required: true,
+                  defaultValue: 16,
+                  min: 0,
+                  max: 100,
+                  admin: {
+                    description: "Porcentaje de IVA a aplicar (16% en México)",
+                  },
+                },
+                {
+                  name: "included",
+                  type: "checkbox",
+                  label: "IVA Incluido en Precios",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Si está activado, los precios mostrados ya incluyen IVA",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: "SEO",
           fields: [
             {
