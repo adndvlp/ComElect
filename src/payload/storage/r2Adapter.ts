@@ -5,7 +5,7 @@ import {
 } from "@aws-sdk/client-s3";
 import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
 import type { CollectionConfig, PayloadRequest } from "payload";
-import sharp from "sharp";
+import convert from "heic-convert";
 
 function getKey(filename: string, prefix?: string) {
   return prefix ? `${prefix}/${filename}` : filename;
@@ -22,14 +22,16 @@ async function convertToJPEG(
   // Si es HEIC o HEIF, convertir a JPEG
   if (ext === "heic" || ext === "heif" || mimeType.includes("heic") || mimeType.includes("heif")) {
     try {
-      const convertedBuffer = await sharp(buffer)
-        .jpeg({ quality: 90, mozjpeg: true })
-        .toBuffer();
+      const outputBuffer = await convert({
+        buffer: buffer,
+        format: "JPEG",
+        quality: 0.9,
+      });
 
       const newFilename = filename.replace(/\.(heic|heif)$/i, ".jpg");
 
       return {
-        buffer: convertedBuffer,
+        buffer: Buffer.from(outputBuffer),
         filename: newFilename,
         mimeType: "image/jpeg",
       };

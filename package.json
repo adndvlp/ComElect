@@ -33,6 +33,7 @@
     "conekta": "^7.0.7",
     "graphql": "^16.12.0",
     "gsap": "^3.14.2",
+    "heic-convert": "^2.1.0",
     "lucide-react": "^0.562.0",
     "next": "^16.1.4",
     "payload": "^3.73.0",
@@ -47,6 +48,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@types/heic-convert": "^2.1.0",
     "@types/node": "^20.19.30",
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.3",

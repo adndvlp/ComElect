@@ -23,8 +23,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns,
     dangerouslyAllowSVG: true,
-    contentDispositionType: "attachment",
+    contentDispositionType: "inline",
     unoptimized: process.env.NODE_ENV === "development",
+    formats: ["image/webp"],
   },
   experimental: {
     serverActions: {
