@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
@@ -19,6 +20,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Ensure component is mounted (for portal)
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
 
   // Detect mobile
   useEffect(() => {
@@ -54,25 +62,25 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       const ctx = gsap.context(() => {
         const tl = gsap.timeline();
 
-        // Overlay fade in
+        // Overlay fade in - más rápido
         tl.to(overlayRef.current, {
           opacity: 1,
-          duration: 0.3,
+          duration: 0.2,
           ease: "power2.out",
         });
 
-        // Sidebar slide in
+        // Sidebar slide in - más rápido
         tl.to(
           sidebarRef.current,
           {
             x: 0,
-            duration: 0.5,
+            duration: 0.3,
             ease: "power3.out",
           },
-          "-=0.1",
+          "-=0.15",
         );
 
-        // Content stagger
+        // Content stagger - mucho más rápido y empieza antes
         const items = contentRef.current?.querySelectorAll(
           `.${styles.navLink}, .${styles.userInfo}, .${styles.guestInfo}, .${styles.logoutButton}`,
         );
@@ -80,14 +88,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           tl.from(
             items,
             {
-              x: 30,
+              x: 15,
               opacity: 0,
-              duration: 0.4,
-              stagger: 0.08,
+              duration: 0.25,
+              stagger: 0.03,
               ease: "power2.out",
               clearProps: "all",
             },
-            "-=0.3",
+            "-=0.25",
           );
         }
       });
@@ -151,7 +159,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   if (!isOpen) return null;
 
-  return (
+  const sidebarContent = (
     <>
       {/* Overlay */}
       <div
@@ -380,4 +388,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       </div>
     </>
   );
+
+  // Use portal to render outside of Header's fixed position container
+  if (!mounted) return null;
+
+  return createPortal(sidebarContent, document.body);
 }
