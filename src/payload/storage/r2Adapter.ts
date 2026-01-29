@@ -5,9 +5,43 @@ import {
 } from "@aws-sdk/client-s3";
 import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
 import type { CollectionConfig, PayloadRequest } from "payload";
+import sharp from "sharp";
 
 function getKey(filename: string, prefix?: string) {
   return prefix ? `${prefix}/${filename}` : filename;
+}
+
+// Función para convertir HEIC/HEIF a JPEG
+async function convertToJPEG(
+  buffer: Buffer,
+  filename: string,
+  mimeType: string,
+): Promise<{ buffer: Buffer; filename: string; mimeType: string }> {
+  const ext = filename.toLowerCase().split(".").pop();
+
+  // Si es HEIC o HEIF, convertir a JPEG
+  if (ext === "heic" || ext === "heif" || mimeType.includes("heic") || mimeType.includes("heif")) {
+    try {
+      const convertedBuffer = await sharp(buffer)
+        .jpeg({ quality: 90, mozjpeg: true })
+        .toBuffer();
+
+      const newFilename = filename.replace(/\.(heic|heif)$/i, ".jpg");
+
+      return {
+        buffer: convertedBuffer,
+        filename: newFilename,
+        mimeType: "image/jpeg",
+      };
+    } catch (error) {
+      console.error("Error converting HEIC to JPEG:", error);
+      // Si falla la conversión, devolver el original
+      return { buffer, filename, mimeType };
+    }
+  }
+
+  // Para otros formatos, devolver sin cambios
+  return { buffer, filename, mimeType };
 }
 
 export function r2Adapter(): Adapter {
@@ -23,45 +57,27 @@ export function r2Adapter(): Adapter {
     credentials: { accessKeyId, secretAccessKey },
   });
 
-  // Función para obtener el Content-Type correcto
-  function getContentType(mimeType: string, filename: string): string {
-    // Si el mimeType ya es correcto, usarlo
-    if (mimeType && !mimeType.includes("octet-stream")) {
-      return mimeType;
-    }
-    
-    // Detectar por extensión de archivo
-    const ext = filename.toLowerCase().split(".").pop();
-    const mimeTypes: Record<string, string> = {
-      heic: "image/heic",
-      heif: "image/heif",
-      jpg: "image/jpeg",
-      jpeg: "image/jpeg",
-      png: "image/png",
-      gif: "image/gif",
-      webp: "image/webp",
-      svg: "image/svg+xml",
-      pdf: "application/pdf",
-    };
-    
-    return mimeTypes[ext || ""] || mimeType || "application/octet-stream";
-  }
-
   return ({ collection }) => ({
     name: "cloudflare-r2",
 
     async handleUpload({ file, data, clientUploadContext }) {
-      const filename = file.filename;
+      // Convertir HEIC/HEIF a JPEG si es necesario
+      const converted = await convertToJPEG(
+        file.buffer,
+        file.filename,
+        file.mimeType,
+      );
+
+      const filename = converted.filename;
       const prefix = (data && (data as any).prefix) as string | undefined;
       const key = getKey(filename, prefix);
-      
-      const contentType = getContentType(file.mimeType, filename);
+      const contentType = converted.mimeType;
 
       await client.send(
         new PutObjectCommand({
           Bucket: bucket,
           Key: key,
-          Body: file.buffer,
+          Body: converted.buffer,
           ContentType: contentType,
           // IMPORTANTE: Esto hace que el navegador muestre la imagen en lugar de descargarla
           ContentDisposition: "inline",
