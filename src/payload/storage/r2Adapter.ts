@@ -23,6 +23,30 @@ export function r2Adapter(): Adapter {
     credentials: { accessKeyId, secretAccessKey },
   });
 
+  // Función para obtener el Content-Type correcto
+  function getContentType(mimeType: string, filename: string): string {
+    // Si el mimeType ya es correcto, usarlo
+    if (mimeType && !mimeType.includes("octet-stream")) {
+      return mimeType;
+    }
+    
+    // Detectar por extensión de archivo
+    const ext = filename.toLowerCase().split(".").pop();
+    const mimeTypes: Record<string, string> = {
+      heic: "image/heic",
+      heif: "image/heif",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      png: "image/png",
+      gif: "image/gif",
+      webp: "image/webp",
+      svg: "image/svg+xml",
+      pdf: "application/pdf",
+    };
+    
+    return mimeTypes[ext || ""] || mimeType || "application/octet-stream";
+  }
+
   return ({ collection }) => ({
     name: "cloudflare-r2",
 
@@ -30,13 +54,19 @@ export function r2Adapter(): Adapter {
       const filename = file.filename;
       const prefix = (data && (data as any).prefix) as string | undefined;
       const key = getKey(filename, prefix);
+      
+      const contentType = getContentType(file.mimeType, filename);
 
       await client.send(
         new PutObjectCommand({
           Bucket: bucket,
           Key: key,
           Body: file.buffer,
-          ContentType: file.mimeType,
+          ContentType: contentType,
+          // IMPORTANTE: Esto hace que el navegador muestre la imagen en lugar de descargarla
+          ContentDisposition: "inline",
+          // Configuración adicional para cacheo
+          CacheControl: "public, max-age=31536000, immutable",
         }),
       );
 
