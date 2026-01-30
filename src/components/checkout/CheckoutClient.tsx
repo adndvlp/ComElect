@@ -8,7 +8,6 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
-import { gsap } from "gsap";
 import styles from "./CheckoutClient.module.css";
 import { useCart } from "@/src/hooks/useCart";
 
@@ -62,18 +61,6 @@ function CheckoutForm({
     }
   }, [user]);
 
-  // Animation disabled to prevent content from disappearing
-  // useEffect(() => {
-  //   if (formRef.current) {
-  //     gsap.from(formRef.current, {
-  //       opacity: 0,
-  //       y: 30,
-  //       duration: 0.8,
-  //       ease: "power3.out",
-  //     });
-  //   }
-  // }, []);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
@@ -125,13 +112,6 @@ function CheckoutForm({
   const handlePrevStep = () => {
     if (step > 1) {
       setStep(step - 1);
-      // Animation disabled to prevent content from disappearing
-      // gsap.from(`.${styles.step}`, {
-      //   x: -100,
-      //   opacity: 0,
-      //   duration: 0.5,
-      //   ease: "power3.out",
-      // });
     }
   };
 
@@ -504,7 +484,6 @@ export default function CheckoutClient() {
 
     if (items.length === 0) {
       setError("No hay productos en el carrito");
-      setLoading(false);
       return;
     }
 
@@ -530,18 +509,6 @@ export default function CheckoutClient() {
         setLoading(false);
       });
   }, [items, isLoaded]);
-
-  // Commented out animation that was causing content to disappear
-  // useEffect(() => {
-  //   if (containerRef.current && !loading) {
-  //     gsap.from(containerRef.current, {
-  //       opacity: 0,
-  //       scale: 0.95,
-  //       duration: 0.8,
-  //       ease: "power4.out",
-  //     });
-  //   }
-  // }, [loading]);
 
   if (loading) {
     return (

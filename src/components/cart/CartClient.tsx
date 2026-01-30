@@ -8,7 +8,8 @@ import { useCart } from "@/src/hooks/useCart";
 import styles from "./CartClient.module.css";
 
 export default function CartClient() {
-  const { items, updateQuantity, removeItem, itemCount, subtotal } = useCart();
+  const { items, updateQuantity, removeItem, itemCount, subtotal, isLoaded } =
+    useCart();
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
@@ -162,7 +163,7 @@ export default function CartClient() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {items.length === 0 && isLoaded ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon}>
             <svg

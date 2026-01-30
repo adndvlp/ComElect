@@ -20,7 +20,12 @@ async function convertToJPEG(
   const ext = filename.toLowerCase().split(".").pop();
 
   // Si es HEIC o HEIF, convertir a JPEG
-  if (ext === "heic" || ext === "heif" || mimeType.includes("heic") || mimeType.includes("heif")) {
+  if (
+    ext === "heic" ||
+    ext === "heif" ||
+    mimeType.includes("heic") ||
+    mimeType.includes("heif")
+  ) {
     try {
       const outputBuffer = await convert({
         buffer: buffer,
