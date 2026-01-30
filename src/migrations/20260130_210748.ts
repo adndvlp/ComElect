@@ -2,29 +2,50 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_products_personalization_type" AS ENUM('standard', 'official', 'both');
-  ALTER TABLE "restoration_orders_photos" DISABLE ROW LEVEL SECURITY;
-  ALTER TABLE "restoration_orders_before_after_photos" DISABLE ROW LEVEL SECURITY;
-  ALTER TABLE "restoration_orders" DISABLE ROW LEVEL SECURITY;
-  ALTER TABLE "restauracion_page_transformation_gallery" DISABLE ROW LEVEL SECURITY;
-  ALTER TABLE "restauracion_page" DISABLE ROW LEVEL SECURITY;
-  DROP TABLE "restoration_orders_photos" CASCADE;
-  DROP TABLE "restoration_orders_before_after_photos" CASCADE;
-  DROP TABLE "restoration_orders" CASCADE;
-  DROP TABLE "restauracion_page_transformation_gallery" CASCADE;
-  DROP TABLE "restauracion_page" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_restoration_orders_fk";
+   CREATE TYPE IF NOT EXISTS "public"."enum_products_personalization_type" AS ENUM('standard', 'official', 'both');
+  ALTER TABLE IF EXISTS "restoration_orders_photos" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE IF EXISTS "restoration_orders_before_after_photos" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE IF EXISTS "restoration_orders" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE IF EXISTS "restauracion_page_transformation_gallery" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE IF EXISTS "restauracion_page" DISABLE ROW LEVEL SECURITY;
+  DROP TABLE IF EXISTS "restoration_orders_photos" CASCADE;
+  DROP TABLE IF EXISTS "restoration_orders_before_after_photos" CASCADE;
+  DROP TABLE IF EXISTS "restoration_orders" CASCADE;
+  DROP TABLE IF EXISTS "restauracion_page_transformation_gallery" CASCADE;
+  DROP TABLE IF EXISTS "restauracion_page" CASCADE;
   
-  DROP INDEX "payload_locked_documents_rels_restoration_orders_id_idx";
-  ALTER TABLE "products" ADD COLUMN "allows_personalization" boolean DEFAULT false;
-  ALTER TABLE "products" ADD COLUMN "personalization_type" "enum_products_personalization_type";
-  ALTER TABLE "products" ADD COLUMN "personalization_price" numeric DEFAULT 0;
-  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "restoration_orders_id";
-  ALTER TABLE "site_settings" DROP COLUMN "tax_rate";
-  ALTER TABLE "site_settings" DROP COLUMN "tax_included";
-  DROP TYPE "public"."enum_restoration_orders_condition";
-  DROP TYPE "public"."enum_restoration_orders_service_type";
-  DROP TYPE "public"."enum_restoration_orders_status";`)
+  DO $$ 
+  BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payload_locked_documents_rels_restoration_orders_fk') THEN
+      ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_restoration_orders_fk";
+    END IF;
+  END $$;
+  
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_restoration_orders_id_idx";
+  ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "allows_personalization" boolean DEFAULT false;
+  ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "personalization_standard_price" numeric DEFAULT 0;
+  ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "personalization_official_price" numeric DEFAULT 0;
+  
+  DO $$ 
+  BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'payload_locked_documents_rels' AND column_name = 'restoration_orders_id') THEN
+      ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "restoration_orders_id";
+    END IF;
+  END $$;
+  
+  DO $$ 
+  BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'site_settings' AND column_name = 'tax_rate') THEN
+      ALTER TABLE "site_settings" DROP COLUMN "tax_rate";
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'site_settings' AND column_name = 'tax_included') THEN
+      ALTER TABLE "site_settings" DROP COLUMN "tax_included";
+    END IF;
+  END $$;
+  
+  DROP TYPE IF EXISTS "public"."enum_restoration_orders_condition";
+  DROP TYPE IF EXISTS "public"."enum_restoration_orders_service_type";
+  DROP TYPE IF EXISTS "public"."enum_restoration_orders_status";`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
