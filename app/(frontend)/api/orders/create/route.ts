@@ -38,13 +38,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Get site settings for shipping and tax
+    // Get site settings for shipping
     const siteSettings = await payload.findGlobal({
       slug: "site-settings",
     });
 
     const shippingCost = siteSettings.shipping?.cost || 150;
-    const taxRate = (siteSettings.tax?.rate || 16) / 100;
 
     // Calculate totals
     const subtotal = cartItems.reduce((sum: number, item: any) => {
@@ -57,8 +56,7 @@ export async function POST(req: NextRequest) {
       subtotal >= siteSettings.shipping.freeShippingThreshold
         ? 0
         : shippingCost;
-    const tax = subtotal * taxRate;
-    const total = subtotal + shipping + tax;
+    const total = subtotal + shipping;
 
     // Create order - differentiate between guest and authenticated users
     const orderData: any = {
@@ -70,7 +68,6 @@ export async function POST(req: NextRequest) {
       })),
       subtotal,
       shipping,
-      tax,
       total,
       shippingAddress: {
         street,
