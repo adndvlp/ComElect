@@ -122,6 +122,35 @@ export const Products: CollectionConfig = {
       },
     },
     {
+      name: "allowsPersonalization",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        position: "sidebar",
+        description: "Permite personalización de nombre y número",
+      },
+    },
+    {
+      name: "personalizationStandardPrice",
+      type: "number",
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        condition: (data) => data.allowsPersonalization,
+        description: "Costo adicional por personalización estándar",
+      },
+    },
+    {
+      name: "personalizationOfficialPrice",
+      type: "number",
+      min: 0,
+      defaultValue: 0,
+      admin: {
+        condition: (data) => data.allowsPersonalization,
+        description: "Costo adicional por personalización oficial",
+      },
+    },
+    {
       name: "isRestored",
       type: "checkbox",
       defaultValue: false,

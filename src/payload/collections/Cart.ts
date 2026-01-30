@@ -65,11 +65,20 @@ export const Cart: CollectionConfig = {
           type: "text",
         },
         {
-          name: "customization",
+          name: "personalization",
           type: "group",
           fields: [
+            {
+              name: "type",
+              type: "select",
+              options: [
+                { label: "Estándar", value: "standard" },
+                { label: "Oficial", value: "official" },
+              ],
+            },
             { name: "name", type: "text" },
             { name: "number", type: "text" },
+            { name: "price", type: "number" },
           ],
         },
       ],

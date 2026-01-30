@@ -47,10 +47,11 @@ export async function POST(req: NextRequest) {
     const taxRate = (siteSettings.tax?.rate || 16) / 100;
 
     // Calculate totals
-    const subtotal = cartItems.reduce(
-      (sum: number, item: any) => sum + item.price * item.quantity,
-      0,
-    );
+    const subtotal = cartItems.reduce((sum: number, item: any) => {
+      const itemPrice = item.price;
+      const personalizationPrice = item.personalization?.price || 0;
+      return sum + (itemPrice + personalizationPrice) * item.quantity;
+    }, 0);
     const shipping =
       siteSettings.shipping?.freeShippingThreshold &&
       subtotal >= siteSettings.shipping.freeShippingThreshold
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
         product: Number(item.id),
         quantity: item.quantity,
         price: item.price,
+        personalization: item.personalization || undefined,
       })),
       subtotal,
       shipping,

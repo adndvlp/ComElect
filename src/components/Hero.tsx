@@ -102,9 +102,6 @@ export default function Hero() {
               />
             </svg>
           </Link>
-          <Link href="/restauracion" className={styles.secondaryButton}>
-            Servicio de Restauración
-          </Link>
         </div>
       </div>
 

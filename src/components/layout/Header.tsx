@@ -82,12 +82,6 @@ export default function Header() {
             Productos
           </Link>
           <Link
-            href="/restauracion"
-            className={`${styles.navLink} ${pathname?.startsWith("/restauracion") ? styles.active : ""}`}
-          >
-            Restauración
-          </Link>
-          <Link
             href="/nosotros"
             className={`${styles.navLink} ${pathname?.startsWith("/nosotros") ? styles.active : ""}`}
           >

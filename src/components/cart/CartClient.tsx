@@ -4,11 +4,12 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
+import { FaPaintBrush, FaFutbol } from "react-icons/fa";
 import { useCart } from "@/src/hooks/useCart";
 import styles from "./CartClient.module.css";
 
 export default function CartClient() {
-  const { items, updateQuantity, removeItem, itemCount, subtotal, isLoaded } =
+  const { isLoaded, items, updateQuantity, removeItem, itemCount, subtotal } =
     useCart();
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -16,7 +17,6 @@ export default function CartClient() {
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const [shipping, setShipping] = useState(150);
-  const [tax, setTax] = useState(0);
   const [total, setTotal] = useState(0);
 
   // Load settings and calculate totals
@@ -32,10 +32,10 @@ export default function CartClient() {
               subtotal < settings.shipping.freeShippingThreshold)
               ? settings.shipping.cost
               : 0;
-          const taxAmount = subtotal * settings.tax.rate;
+
           setShipping(shippingCost);
-          setTax(taxAmount);
-          setTotal(subtotal + shippingCost + taxAmount);
+
+          setTotal(subtotal + shippingCost);
           return;
         }
       } catch (error) {
@@ -43,10 +43,10 @@ export default function CartClient() {
       }
       // Fallback to defaults
       const shippingCost = subtotal > 0 ? 150 : 0;
-      const taxAmount = subtotal * 0.16;
+
       setShipping(shippingCost);
-      setTax(taxAmount);
-      setTotal(subtotal + shippingCost + taxAmount);
+
+      setTotal(subtotal + shippingCost);
     };
     loadSettings();
   }, [subtotal]);
@@ -163,7 +163,7 @@ export default function CartClient() {
         )}
       </div>
 
-      {items.length === 0 && isLoaded ? (
+      {isLoaded && items.length === 0 ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon}>
             <svg
@@ -191,21 +191,59 @@ export default function CartClient() {
           <div className={styles.itemsSection} ref={itemsRef}>
             {items.map((item) => (
               <div key={item.id} className={styles.cartItem}>
-                <div className={styles.itemImage}>
-                  <Image
-                    src={item.image || "/api/media/file/front.jpeg"}
-                    alt={item.title}
-                    fill
-                    className={styles.image}
-                  />
-                </div>
+                <Link
+                  href={`/productos/${item.slug}`}
+                  className={styles.itemImageLink}
+                >
+                  <div className={styles.itemImage}>
+                    <Image
+                      src={item.image || "/api/media/file/front.jpeg"}
+                      alt={item.title}
+                      fill
+                      className={styles.image}
+                    />
+                  </div>
+                </Link>
 
-                <div className={styles.itemDetails}>
-                  <h3 className={styles.itemTitle}>{item.title}</h3>
-                  <p className={styles.itemPrice}>
-                    ${item.price.toFixed(2)} MXN
-                  </p>
-                </div>
+                <Link
+                  href={`/productos/${item.slug}`}
+                  className={styles.itemDetailsLink}
+                >
+                  <div className={styles.itemDetails}>
+                    <h3 className={styles.itemTitle}>{item.title}</h3>
+                    {item.personalization && (
+                      <div className={styles.personalizationInfo}>
+                        <span className={styles.personalizationBadge}>
+                          {item.personalization.type === "standard" ? (
+                            <>
+                              <FaPaintBrush /> Estándar
+                            </>
+                          ) : (
+                            <>
+                              <FaFutbol /> Oficial
+                            </>
+                          )}
+                        </span>
+                        <p className={styles.personalizationDetails}>
+                          {item.personalization.name} #
+                          {item.personalization.number}
+                        </p>
+                      </div>
+                    )}
+                    <div className={styles.priceBreakdown}>
+                      <p className={styles.itemPrice}>
+                        ${item.price.toFixed(2)} MXN
+                      </p>
+                      {item.personalization &&
+                        item.personalization.price > 0 && (
+                          <p className={styles.personalizationPrice}>
+                            + ${item.personalization.price.toFixed(2)}{" "}
+                            personalización
+                          </p>
+                        )}
+                    </div>
+                  </div>
+                </Link>
 
                 <div className={styles.itemActions}>
                   <div className={styles.quantityControl}>
@@ -250,7 +288,11 @@ export default function CartClient() {
                   </div>
 
                   <p className={styles.itemTotal}>
-                    ${(item.price * item.quantity).toFixed(2)}
+                    $
+                    {(
+                      (item.price + (item.personalization?.price || 0)) *
+                      item.quantity
+                    ).toFixed(2)}
                   </p>
 
                   <button
@@ -294,11 +336,6 @@ export default function CartClient() {
                 <span className={styles.summaryValue}>
                   {shipping === 0 ? "Gratis" : `$${shipping.toFixed(2)}`}
                 </span>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <span className={styles.summaryLabel}>IVA (16%)</span>
-                <span className={styles.summaryValue}>${tax.toFixed(2)}</span>
               </div>
 
               <div className={styles.divider}></div>

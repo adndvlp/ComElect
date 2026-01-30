@@ -11,6 +11,12 @@ export interface CartItem {
   image: string;
   slug: string;
   stock?: number;
+  personalization?: {
+    type: "standard" | "official";
+    name: string;
+    number: string;
+    price: number;
+  };
 }
 
 const CART_STORAGE_KEY = "mrv-cart";
@@ -41,6 +47,14 @@ export function useCart() {
                 quantity: item.quantity,
                 image: item.product.images?.[0]?.image?.url,
                 slug: item.product.slug,
+                personalization: item.personalization?.type
+                  ? {
+                      type: item.personalization.type,
+                      name: item.personalization.name || "",
+                      number: item.personalization.number || "",
+                      price: item.personalization.price || 0,
+                    }
+                  : undefined,
               })) || [];
 
             setItems(dbItems);
@@ -121,6 +135,7 @@ export function useCart() {
             items: newItems.map((item) => ({
               product: Number(item.id),
               quantity: item.quantity,
+              personalization: item.personalization || undefined,
             })),
           }),
         });
@@ -148,7 +163,24 @@ export function useCart() {
     quantity: number = 1,
   ) => {
     const newItems = [...items];
-    const existingItem = newItems.find((i) => i.id === item.id);
+
+    // Buscar item existente considerando la personalización
+    const existingItem = newItems.find((i) => {
+      if (i.id !== item.id) return false;
+
+      // Si ninguno tiene personalización, son el mismo item
+      if (!i.personalization && !item.personalization) return true;
+
+      // Si solo uno tiene personalización, son diferentes
+      if (!i.personalization || !item.personalization) return false;
+
+      // Ambos tienen personalización, comparar los detalles
+      return (
+        i.personalization.type === item.personalization.type &&
+        i.personalization.name === item.personalization.name &&
+        i.personalization.number === item.personalization.number
+      );
+    });
 
     if (existingItem) {
       existingItem.quantity += quantity;
@@ -198,7 +230,11 @@ export function useCart() {
   };
 
   const getSubtotal = () => {
-    return items.reduce((total, item) => total + item.price * item.quantity, 0);
+    return items.reduce((total, item) => {
+      const itemPrice = item.price;
+      const personalizationPrice = item.personalization?.price || 0;
+      return total + (itemPrice + personalizationPrice) * item.quantity;
+    }, 0);
   };
 
   const getTotal = async () => {
@@ -215,8 +251,7 @@ export function useCart() {
             subtotal < settings.shipping.freeShippingThreshold)
             ? settings.shipping.cost
             : 0;
-        const tax = subtotal * settings.tax.rate;
-        return subtotal + shipping + tax;
+        return subtotal + shipping;
       }
     } catch (error) {
       // Fallback to defaults

@@ -71,7 +71,6 @@ export interface Config {
     products: Product;
     categories: Category;
     orders: Order;
-    'restoration-orders': RestorationOrder;
     cart: Cart;
     media: Media;
     'payload-kv': PayloadKv;
@@ -85,7 +84,6 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
-    'restoration-orders': RestorationOrdersSelect<false> | RestorationOrdersSelect<true>;
     cart: CartSelect<false> | CartSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -100,12 +98,10 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'about-page': AboutPage;
-    'restauracion-page': RestauracionPage;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'about-page': AboutPageSelect<false> | AboutPageSelect<true>;
-    'restauracion-page': RestauracionPageSelect<false> | RestauracionPageSelect<true>;
   };
   locale: null;
   user: User & {
@@ -223,6 +219,18 @@ export interface Product {
    * Equipo del jersey (ej: Real Madrid, FC Barcelona)
    */
   team?: string | null;
+  /**
+   * Permite personalización de nombre y número
+   */
+  allowsPersonalization?: boolean | null;
+  /**
+   * Costo adicional por personalización estándar
+   */
+  personalizationStandardPrice?: number | null;
+  /**
+   * Costo adicional por personalización oficial
+   */
+  personalizationOfficialPrice?: number | null;
   /**
    * Marca si el jersey ha sido restaurado
    */
@@ -362,6 +370,12 @@ export interface Order {
      * Precio en el momento de la compra
      */
     price: number;
+    personalization?: {
+      type?: ('standard' | 'official') | null;
+      name?: string | null;
+      number?: string | null;
+      price?: number | null;
+    };
     id?: string | null;
   }[];
   subtotal: number;
@@ -392,64 +406,6 @@ export interface Order {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "restoration-orders".
- */
-export interface RestorationOrder {
-  id: number;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  jerseyTeam: string;
-  jerseyYear?: string | null;
-  condition: 'excelente' | 'bueno' | 'regular' | 'malo';
-  photos?:
-    | {
-        photo: number | Media;
-        description?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  serviceType: 'costuras' | 'limpieza' | 'logos' | 'telas' | 'completa' | 'protector';
-  description: string;
-  /**
-   * Precio estimado por el administrador
-   */
-  estimatedPrice?: number | null;
-  status: 'pendiente' | 'cotizado' | 'aceptado' | 'en-proceso' | 'completado' | 'rechazado';
-  requestedAt?: string | null;
-  quotedAt?: string | null;
-  startedAt?: string | null;
-  completedAt?: string | null;
-  /**
-   * Notas para uso interno del equipo
-   */
-  notes?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  beforeAfterPhotos?:
-    | {
-        before?: (number | null) | Media;
-        after?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cart".
  */
 export interface Cart {
@@ -460,9 +416,11 @@ export interface Cart {
         product: number | Product;
         quantity: number;
         size?: string | null;
-        customization?: {
+        personalization?: {
+          type?: ('standard' | 'official') | null;
           name?: string | null;
           number?: string | null;
+          price?: number | null;
         };
         id?: string | null;
       }[]
@@ -509,10 +467,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
-      } | null)
-    | ({
-        relationTo: 'restoration-orders';
-        value: number | RestorationOrder;
       } | null)
     | ({
         relationTo: 'cart';
@@ -629,6 +583,9 @@ export interface ProductsSelect<T extends boolean = true> {
         id?: T;
       };
   team?: T;
+  allowsPersonalization?: T;
+  personalizationStandardPrice?: T;
+  personalizationOfficialPrice?: T;
   isRestored?: T;
   isFeatured?: T;
   isBestseller?: T;
@@ -677,6 +634,14 @@ export interface OrdersSelect<T extends boolean = true> {
         product?: T;
         quantity?: T;
         price?: T;
+        personalization?:
+          | T
+          | {
+              type?: T;
+              name?: T;
+              number?: T;
+              price?: T;
+            };
         id?: T;
       };
   subtotal?: T;
@@ -711,43 +676,6 @@ export interface OrdersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "restoration-orders_select".
- */
-export interface RestorationOrdersSelect<T extends boolean = true> {
-  customerName?: T;
-  customerEmail?: T;
-  customerPhone?: T;
-  jerseyTeam?: T;
-  jerseyYear?: T;
-  condition?: T;
-  photos?:
-    | T
-    | {
-        photo?: T;
-        description?: T;
-        id?: T;
-      };
-  serviceType?: T;
-  description?: T;
-  estimatedPrice?: T;
-  status?: T;
-  requestedAt?: T;
-  quotedAt?: T;
-  startedAt?: T;
-  completedAt?: T;
-  notes?: T;
-  beforeAfterPhotos?:
-    | T
-    | {
-        before?: T;
-        after?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cart_select".
  */
 export interface CartSelect<T extends boolean = true> {
@@ -758,11 +686,13 @@ export interface CartSelect<T extends boolean = true> {
         product?: T;
         quantity?: T;
         size?: T;
-        customization?:
+        personalization?:
           | T
           | {
+              type?: T;
               name?: T;
               number?: T;
+              price?: T;
             };
         id?: T;
       };
@@ -892,16 +822,6 @@ export interface SiteSetting {
      */
     freeShippingThreshold?: number | null;
   };
-  tax: {
-    /**
-     * Porcentaje de IVA a aplicar (16% en México)
-     */
-    rate: number;
-    /**
-     * Si está activado, los precios mostrados ya incluyen IVA
-     */
-    included?: boolean | null;
-  };
   seo?: {
     title?: string | null;
     description?: string | null;
@@ -997,24 +917,6 @@ export interface AboutPage {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "restauracion-page".
- */
-export interface RestauracionPage {
-  id: number;
-  transformationGallery?:
-    | {
-        beforeImage: number | Media;
-        afterImage: number | Media;
-        title?: string | null;
-        description?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -1039,12 +941,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         cost?: T;
         freeShippingThreshold?: T;
-      };
-  tax?:
-    | T
-    | {
-        rate?: T;
-        included?: T;
       };
   seo?:
     | T
@@ -1135,24 +1031,6 @@ export interface AboutPageSelect<T extends boolean = true> {
         description?: T;
         buttonText?: T;
         buttonLink?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "restauracion-page_select".
- */
-export interface RestauracionPageSelect<T extends boolean = true> {
-  transformationGallery?:
-    | T
-    | {
-        beforeImage?: T;
-        afterImage?: T;
-        title?: T;
-        description?: T;
-        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

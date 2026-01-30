@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/payload-types";
 import { useCart } from "@/src/hooks/useCart";
+import playersData from "@/src/data/players.json";
 import styles from "./ProductDetail.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -20,6 +21,14 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [personalization, setPersonalization] = useState({
+    enabled: false,
+    type: "standard" as "standard" | "official",
+    name: "",
+    number: "",
+  });
+  const [showPlayerList, setShowPlayerList] = useState(false);
+  const [playerSearchInput, setPlayerSearchInput] = useState("");
   const { addItem } = useCart();
   const router = useRouter();
 
@@ -128,9 +137,45 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     return () => ctx.revert();
   }, []);
 
+  // Cerrar autocomplete al hacer clic fuera
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest(`.${styles.autocompleteWrapper}`)) {
+        setShowPlayerList(false);
+      }
+    };
+
+    if (showPlayerList) {
+      document.addEventListener("click", handleClickOutside);
+      return () => document.removeEventListener("click", handleClickOutside);
+    }
+  }, [showPlayerList]);
+
   const handleAddToCart = async () => {
     // Get first image URL
     const imageUrl = images[0]?.url || "/api/media/file/front.jpeg";
+
+    // Objeto de personalización si está habilitada
+    let personalizationData = undefined;
+
+    if (
+      personalization.enabled &&
+      personalization.name.trim() !== "" &&
+      personalization.number.trim() !== ""
+    ) {
+      const personalizationPrice =
+        personalization.type === "standard"
+          ? product.personalizationStandardPrice || 0
+          : product.personalizationOfficialPrice || 0;
+
+      personalizationData = {
+        type: personalization.type,
+        name: personalization.name,
+        number: personalization.number,
+        price: personalizationPrice,
+      };
+    }
 
     await addItem(
       {
@@ -143,6 +188,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             : "/api/media/file/front.jpeg",
         slug: product.slug,
         stock: product.stock,
+        personalization: personalizationData,
       },
       quantity,
     );
@@ -264,7 +310,229 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </div>
             </div>
           )}
+          {/* Personalización */}
+          {product.allowsPersonalization && (
+            <div className={styles.personalizationSection}>
+              <div className={styles.personalizationHeader}>
+                <label className={styles.selectorLabel}>
+                  Personalización
+                  {personalization.enabled && (
+                    <span className={styles.personalizationPrice}>
+                      +$
+                      {(personalization.type === "standard"
+                        ? product.personalizationStandardPrice || 0
+                        : product.personalizationOfficialPrice || 0
+                      ).toLocaleString()}
+                    </span>
+                  )}
+                </label>
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    checked={personalization.enabled}
+                    onChange={(e) =>
+                      setPersonalization({
+                        ...personalization,
+                        enabled: e.target.checked,
+                      })
+                    }
+                    className={styles.checkbox}
+                  />
+                  <span>Añadir personalización</span>
+                </label>
+              </div>
 
+              {personalization.enabled && (
+                <div className={styles.personalizationFields}>
+                  {/* Selector de tipo - SIEMPRE visible */}
+                  <div className={styles.typeSelector}>
+                    <label className={styles.selectorLabel}>
+                      Tipo de Personalización
+                    </label>
+                    <div className={styles.typeButtons}>
+                      <button
+                        type="button"
+                        className={`${styles.typeButton} ${personalization.type === "standard" ? styles.selectedType : ""}`}
+                        onClick={() => {
+                          setPersonalization({
+                            ...personalization,
+                            type: "standard",
+                            name: "",
+                            number: "",
+                          });
+                        }}
+                      >
+                        <div className={styles.typeButtonContent}>
+                          <span className={styles.typeButtonLabel}>
+                            Estándar
+                          </span>
+                          <span className={styles.typeButtonPrice}>
+                            +$
+                            {(
+                              product.personalizationStandardPrice || 0
+                            ).toLocaleString()}
+                          </span>
+                        </div>
+                        <span className={styles.typeButtonDesc}>
+                          Nombre y número personalizado
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.typeButton} ${personalization.type === "official" ? styles.selectedType : ""}`}
+                        onClick={() =>
+                          setPersonalization({
+                            ...personalization,
+                            type: "official",
+                            name: "",
+                            number: "",
+                          })
+                        }
+                      >
+                        <div className={styles.typeButtonContent}>
+                          <span className={styles.typeButtonLabel}>
+                            Oficial
+                          </span>
+                          <span className={styles.typeButtonPrice}>
+                            +$
+                            {(
+                              product.personalizationOfficialPrice || 0
+                            ).toLocaleString()}
+                          </span>
+                        </div>
+                        <span className={styles.typeButtonDesc}>
+                          Jugador real (ej: Messi 10)
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Personalización OFICIAL - Select de jugadores */}
+                  {personalization.type === "official" && (
+                    <>
+                      <p className={styles.personalizationHint}>
+                        Escribe o selecciona un jugador oficial
+                      </p>
+
+                      <div className={styles.inputGroup}>
+                        <label
+                          htmlFor="officialPlayer"
+                          className={styles.inputLabel}
+                        >
+                          Jugador
+                        </label>
+                        <div className={styles.autocompleteWrapper}>
+                          <input
+                            id="officialPlayer"
+                            type="text"
+                            value={playerSearchInput}
+                            onChange={(e) => {
+                              setPlayerSearchInput(
+                                e.target.value.toUpperCase(),
+                              );
+                              setShowPlayerList(true);
+                            }}
+                            onFocus={() => setShowPlayerList(true)}
+                            placeholder="Escribe para buscar (ej: MESSI)"
+                            className={styles.input}
+                          />
+                          {showPlayerList && (
+                            <div className={styles.autocompleteList}>
+                              {playersData
+                                .filter(
+                                  (player) =>
+                                    playerSearchInput === "" ||
+                                    player.name.includes(playerSearchInput),
+                                )
+                                .slice(0, 10)
+                                .map((player) => (
+                                  <div
+                                    key={`${player.name}-${player.number}`}
+                                    className={styles.autocompleteItem}
+                                    onClick={() => {
+                                      setPersonalization({
+                                        ...personalization,
+                                        name: player.name,
+                                        number: player.number,
+                                      });
+                                      setPlayerSearchInput(
+                                        `${player.name} - #${player.number}`,
+                                      );
+                                      setShowPlayerList(false);
+                                    }}
+                                  >
+                                    {player.name} - #{player.number}
+                                  </div>
+                                ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Personalización ESTÁNDAR - Input libre */}
+                  {personalization.type === "standard" && (
+                    <>
+                      <p className={styles.personalizationHint}>
+                        Escribe el nombre y número que deseas
+                      </p>
+
+                      <div className={styles.inputGroup}>
+                        <label
+                          htmlFor="playerName"
+                          className={styles.inputLabel}
+                        >
+                          Nombre del jugador
+                        </label>
+                        <input
+                          id="playerName"
+                          type="text"
+                          value={personalization.name}
+                          onChange={(e) =>
+                            setPersonalization({
+                              ...personalization,
+                              name: e.target.value.toUpperCase(),
+                            })
+                          }
+                          placeholder="Ej: TU NOMBRE"
+                          className={styles.input}
+                          maxLength={20}
+                        />
+                      </div>
+
+                      <div className={styles.inputGroup}>
+                        <label
+                          htmlFor="playerNumber"
+                          className={styles.inputLabel}
+                        >
+                          Número
+                        </label>
+                        <input
+                          id="playerNumber"
+                          type="text"
+                          value={personalization.number}
+                          onChange={(e) => {
+                            // Solo permitir números
+                            const value = e.target.value.replace(/[^0-9]/g, "");
+                            if (value.length <= 2) {
+                              setPersonalization({
+                                ...personalization,
+                                number: value,
+                              });
+                            }
+                          }}
+                          placeholder="Ej: 10"
+                          className={styles.input}
+                          maxLength={2}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {/* Cantidad */}
           <div className={styles.quantitySection}>
             <label className={styles.selectorLabel}>Cantidad</label>

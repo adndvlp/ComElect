@@ -104,6 +104,23 @@ export const Orders: CollectionConfig = {
             description: "Precio en el momento de la compra",
           },
         },
+        {
+          name: "personalization",
+          type: "group",
+          fields: [
+            {
+              name: "type",
+              type: "select",
+              options: [
+                { label: "Estándar", value: "standard" },
+                { label: "Oficial", value: "official" },
+              ],
+            },
+            { name: "name", type: "text" },
+            { name: "number", type: "text" },
+            { name: "price", type: "number" },
+          ],
+        },
       ],
     },
     {

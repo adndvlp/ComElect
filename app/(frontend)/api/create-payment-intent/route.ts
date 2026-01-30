@@ -19,7 +19,21 @@ export async function POST(req: NextRequest) {
       0,
     );
 
-    if (amount <= 0) {
+    // Get site settings for shipping
+    const siteSettings = await payload.findGlobal({
+      slug: "site-settings",
+    });
+
+    const shippingCost =
+      amount > 0 &&
+      ((siteSettings.shipping?.freeShippingThreshold || 0) === 0 ||
+        amount < (siteSettings.shipping?.freeShippingThreshold || 0))
+        ? siteSettings.shipping?.cost || 0
+        : 0;
+
+    const totalAmount = amount + shippingCost;
+
+    if (totalAmount <= 0) {
       return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
     }
 
@@ -62,7 +76,7 @@ export async function POST(req: NextRequest) {
 
     // Create payment intent with conditional payment methods
     const paymentIntentData: any = {
-      amount: formatAmountForStripe(amount),
+      amount: formatAmountForStripe(totalAmount),
       currency: "mxn",
       metadata: {
         items: JSON.stringify(
@@ -71,6 +85,7 @@ export async function POST(req: NextRequest) {
             quantity: item.quantity,
           })),
         ),
+        shippingCost: shippingCost.toString(),
       },
     };
 
@@ -95,7 +110,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       clientSecret: paymentIntent.client_secret,
-      amount: amount,
+      amount: totalAmount,
     });
   } catch (error: any) {
     return NextResponse.json(

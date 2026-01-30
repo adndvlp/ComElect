@@ -13,13 +13,11 @@ import { Media } from "./src/payload/collections/Media";
 import { Products } from "./src/payload/collections/Products";
 import { Categories } from "./src/payload/collections/Categories";
 import { Orders } from "./src/payload/collections/Orders";
-import { RestorationOrders } from "./src/payload/collections/RestorationOrders";
 import { Cart } from "./src/payload/collections/Cart";
 
 // Import globals
 import { SiteSettings } from "./src/payload/globals/SiteSettings";
 import { AboutPage } from "./src/payload/globals/AboutPage";
-import { RestauracionPage } from "./src/payload/globals/RestauracionPage";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -38,17 +36,9 @@ export default buildConfig({
     supportedLanguages: { es },
   },
 
-  collections: [
-    Users,
-    Products,
-    Categories,
-    Orders,
-    RestorationOrders,
-    Cart,
-    Media,
-  ],
+  collections: [Users, Products, Categories, Orders, Cart, Media],
 
-  globals: [SiteSettings, AboutPage, RestauracionPage],
+  globals: [SiteSettings, AboutPage],
 
   editor: lexicalEditor({}),
 

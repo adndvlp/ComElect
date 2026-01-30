@@ -15,10 +15,6 @@ export async function GET() {
         cost: settings.shipping?.cost || 150,
         freeShippingThreshold: settings.shipping?.freeShippingThreshold || 0,
       },
-      tax: {
-        rate: (settings.tax?.rate || 16) / 100, // Convert to decimal
-        included: settings.tax?.included || false,
-      },
     });
   } catch (error) {
     console.error("Error fetching site settings:", error);
@@ -27,10 +23,6 @@ export async function GET() {
       shipping: {
         cost: 150,
         freeShippingThreshold: 0,
-      },
-      tax: {
-        rate: 0.16,
-        included: false,
       },
     });
   }

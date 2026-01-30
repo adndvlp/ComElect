@@ -133,35 +133,6 @@ export const SiteSettings: GlobalConfig = {
                 },
               ],
             },
-            {
-              name: "tax",
-              type: "group",
-              label: "Configuración de IVA",
-              fields: [
-                {
-                  name: "rate",
-                  type: "number",
-                  label: "Tasa de IVA (%)",
-                  required: true,
-                  defaultValue: 16,
-                  min: 0,
-                  max: 100,
-                  admin: {
-                    description: "Porcentaje de IVA a aplicar (16% en México)",
-                  },
-                },
-                {
-                  name: "included",
-                  type: "checkbox",
-                  label: "IVA Incluido en Precios",
-                  defaultValue: false,
-                  admin: {
-                    description:
-                      "Si está activado, los precios mostrados ya incluyen IVA",
-                  },
-                },
-              ],
-            },
           ],
         },
         {

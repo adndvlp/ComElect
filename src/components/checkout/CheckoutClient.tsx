@@ -460,7 +460,6 @@ export default function CheckoutClient() {
       .catch(() => {
         setSettings({
           shipping: { cost: 150, freeShippingThreshold: 0 },
-          tax: { rate: 0.16, included: false },
         });
       });
   }, []);
