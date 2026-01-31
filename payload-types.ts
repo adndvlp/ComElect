@@ -321,22 +321,18 @@ export interface Media {
  */
 export interface Category {
   id: number;
+  /**
+   * Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)
+   */
   name: string;
+  /**
+   * URL amigable (se genera automáticamente del nombre)
+   */
   slug: string;
+  /**
+   * Descripción opcional de la categoría
+   */
   description?: string | null;
-  /**
-   * Tipo de categoría para filtros
-   */
-  type: 'general' | 'selecciones' | 'clubes-europa' | 'clubes-america' | 'jugadores' | 'epoca' | 'liga';
-  image?: (number | null) | Media;
-  /**
-   * Categoría padre (para subcategorías)
-   */
-  parent?: (number | null) | Category;
-  /**
-   * Orden de visualización
-   */
-  order?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -611,10 +607,6 @@ export interface CategoriesSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   description?: T;
-  type?: T;
-  image?: T;
-  parent?: T;
-  order?: T;
   updatedAt?: T;
   createdAt?: T;
 }

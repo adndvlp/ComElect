@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -51,10 +51,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   DROP TYPE IF EXISTS "public"."enum_restoration_orders_condition";
   DROP TYPE IF EXISTS "public"."enum_restoration_orders_service_type";
-  DROP TYPE IF EXISTS "public"."enum_restoration_orders_status";`)
+  DROP TYPE IF EXISTS "public"."enum_restoration_orders_status";`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_restoration_orders_condition" AS ENUM('excelente', 'bueno', 'regular', 'malo');
   CREATE TYPE "public"."enum_restoration_orders_service_type" AS ENUM('costuras', 'limpieza', 'logos', 'telas', 'completa', 'protector');
@@ -141,5 +145,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "products" DROP COLUMN "allows_personalization";
   ALTER TABLE "products" DROP COLUMN "personalization_type";
   ALTER TABLE "products" DROP COLUMN "personalization_price";
-  DROP TYPE "public"."enum_products_personalization_type";`)
+  DROP TYPE "public"."enum_products_personalization_type";`);
 }

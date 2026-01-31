@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -17,10 +17,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     END IF;
   END $$;
   
-  ALTER TABLE "products" ALTER COLUMN "personalization_type" SET DATA TYPE "public"."enum_products_personalization_type" USING "personalization_type"::"public"."enum_products_personalization_type";`)
+  ALTER TABLE "products" ALTER COLUMN "personalization_type" SET DATA TYPE "public"."enum_products_personalization_type" USING "personalization_type"::"public"."enum_products_personalization_type";`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TYPE "public"."enum_products_personalization_type" ADD VALUE 'both';`)
+   ALTER TYPE "public"."enum_products_personalization_type" ADD VALUE 'both';`);
 }

@@ -12,6 +12,8 @@ import * as migration_20260130_212901 from './20260130_212901';
 import * as migration_20260130_214626 from './20260130_214626';
 import * as migration_20260130_222724 from './20260130_222724';
 import * as migration_20260130_225837 from './20260130_225837';
+import * as migration_20260131_000616 from './20260131_000616';
+import * as migration_20260131_004441_simplify_categories from './20260131_004441_simplify_categories';
 
 export const migrations = [
   {
@@ -82,6 +84,16 @@ export const migrations = [
   {
     up: migration_20260130_225837.up,
     down: migration_20260130_225837.down,
-    name: '20260130_225837'
+    name: '20260130_225837',
+  },
+  {
+    up: migration_20260131_000616.up,
+    down: migration_20260131_000616.down,
+    name: '20260131_000616',
+  },
+  {
+    up: migration_20260131_004441_simplify_categories.up,
+    down: migration_20260131_004441_simplify_categories.down,
+    name: '20260131_004441_simplify_categories'
   },
 ];

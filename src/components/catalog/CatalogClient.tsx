@@ -39,27 +39,6 @@ export default function CatalogClient({
   const gridRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
-  // Group categories by type
-  const categoryGroups = categories.reduce(
-    (acc, cat) => {
-      const type = cat.type || "general";
-      if (!acc[type]) acc[type] = [];
-      acc[type].push(cat);
-      return acc;
-    },
-    {} as Record<string, Category[]>,
-  );
-
-  const categoryTypeLabels: Record<string, string> = {
-    selecciones: "Selecciones",
-    "clubes-europa": "Clubes de Europa",
-    "clubes-america": "Clubes de América",
-    jugadores: "Jugadores",
-    epoca: "Por Época",
-    liga: "Por Liga",
-    general: "General",
-  };
-
   // GSAP Animations
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -128,7 +107,7 @@ export default function CatalogClient({
 
     if (selectedCategory && selectedCategory !== "all") {
       filtered = filtered.filter(
-        (p) => p.category && (p.category as any).id === selectedCategory,
+        (p) => p.category && (p.category as any).slug === selectedCategory,
       );
     }
 
@@ -196,7 +175,7 @@ export default function CatalogClient({
           </svg>
         </div>
 
-        {/* Category Groups */}
+        {/* Categories */}
         <div className={styles.categoryGroups}>
           <button
             className={`${styles.categoryButton} ${
@@ -207,23 +186,16 @@ export default function CatalogClient({
             Todos
           </button>
 
-          {Object.entries(categoryGroups).map(([type, cats]) => (
-            <div key={type} className={styles.categoryGroup}>
-              <span className={styles.categoryGroupLabel}>
-                {categoryTypeLabels[type]}
-              </span>
-              {cats.map((cat) => (
-                <button
-                  key={cat.id}
-                  className={`${styles.categoryButton} ${
-                    selectedCategory === String(cat.id) ? styles.active : ""
-                  }`}
-                  onClick={() => setSelectedCategory(String(cat.id))}
-                >
-                  {cat.name}
-                </button>
-              ))}
-            </div>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              className={`${styles.categoryButton} ${
+                selectedCategory === cat.slug ? styles.active : ""
+              }`}
+              onClick={() => setSelectedCategory(cat.slug)}
+            >
+              {cat.name}
+            </button>
           ))}
         </div>
 

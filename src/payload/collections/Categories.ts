@@ -19,12 +19,18 @@ export const Categories: CollectionConfig = {
       name: "name",
       type: "text",
       required: true,
+      admin: {
+        description: "Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)",
+      },
     },
     {
       name: "slug",
       type: "text",
       required: true,
       unique: true,
+      admin: {
+        description: "URL amigable (se genera automáticamente del nombre)",
+      },
       hooks: {
         beforeValidate: [
           ({ value, data }) => {
@@ -42,46 +48,8 @@ export const Categories: CollectionConfig = {
     {
       name: "description",
       type: "textarea",
-    },
-    {
-      name: "type",
-      type: "select",
-      required: true,
-      defaultValue: "general",
-      options: [
-        { label: "General", value: "general" },
-        { label: "Selecciones", value: "selecciones" },
-        { label: "Clubes de Europa", value: "clubes-europa" },
-        { label: "Clubes de América", value: "clubes-america" },
-        { label: "Jugadores", value: "jugadores" },
-        { label: "Por Época", value: "epoca" },
-        { label: "Por Liga", value: "liga" },
-      ],
       admin: {
-        position: "sidebar",
-        description: "Tipo de categoría para filtros",
-      },
-    },
-    {
-      name: "image",
-      type: "upload",
-      relationTo: "media",
-    },
-    {
-      name: "parent",
-      type: "relationship",
-      relationTo: "categories",
-      hasMany: false,
-      admin: {
-        description: "Categoría padre (para subcategorías)",
-      },
-    },
-    {
-      name: "order",
-      type: "number",
-      defaultValue: 0,
-      admin: {
-        description: "Orden de visualización",
+        description: "Descripción opcional de la categoría",
       },
     },
   ],

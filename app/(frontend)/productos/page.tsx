@@ -23,7 +23,7 @@ export default async function CatalogPage({
   const categoriesData = await payload.find({
     collection: "categories",
     limit: 100,
-    sort: "order",
+    sort: "name",
   });
 
   // Build product query based on filters
@@ -33,10 +33,24 @@ export default async function CatalogPage({
     },
   };
 
+  // Filter by category slug
   if (params.category) {
-    where.category = {
-      equals: params.category,
-    };
+    // First, find the category by slug to get its ID
+    const categoryData = await payload.find({
+      collection: "categories",
+      where: {
+        slug: {
+          equals: params.category,
+        },
+      },
+      limit: 1,
+    });
+
+    if (categoryData.docs.length > 0) {
+      where.category = {
+        equals: categoryData.docs[0].id,
+      };
+    }
   }
 
   if (params.search) {
