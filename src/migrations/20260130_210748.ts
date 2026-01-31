@@ -2,7 +2,13 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE IF NOT EXISTS "public"."enum_products_personalization_type" AS ENUM('standard', 'official', 'both');
+  DO $$ 
+  BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'enum_products_personalization_type') THEN
+      CREATE TYPE "public"."enum_products_personalization_type" AS ENUM('standard', 'official', 'both');
+    END IF;
+  END $$;
+
   ALTER TABLE IF EXISTS "restoration_orders_photos" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE IF EXISTS "restoration_orders_before_after_photos" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE IF EXISTS "restoration_orders" DISABLE ROW LEVEL SECURITY;
