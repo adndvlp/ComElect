@@ -20,7 +20,8 @@ export const Categories: CollectionConfig = {
       type: "text",
       required: true,
       admin: {
-        description: "Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)",
+        description:
+          "Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)",
       },
     },
     {

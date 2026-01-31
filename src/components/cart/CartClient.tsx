@@ -146,6 +146,15 @@ export default function CartClient() {
     }
   };
 
+  if (!isLoaded) {
+    return (
+      <div className={styles.loadingContainer}>
+        <div className={styles.loadingSpinner}></div>
+        <p className={styles.loadingText}>Cargando carrito...</p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container} ref={containerRef}>
       {/* Animated background orbs */}
@@ -163,7 +172,7 @@ export default function CartClient() {
         )}
       </div>
 
-      {isLoaded && items.length === 0 ? (
+      {items.length === 0 ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon}>
             <svg
