@@ -3,6 +3,8 @@ import config from "@payload-config";
 import CatalogClient from "@/src/components/catalog/CatalogClient";
 import type { Product, Category } from "@/payload-types";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Catálogo de Jerseys | MrV Jerseys",
   description:
