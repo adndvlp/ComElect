@@ -261,6 +261,15 @@
   border-color: var(--color-brand-red);
   box-shadow: 0 4px 16px rgba(255, 0, 0, 0.3);
 }
+.selectedSize:hover {
+  background: linear-gradient(
+    135deg,
+    var(--color-brand-red),
+    var(--color-brand-red-vibrant)
+  );
+  border-color: var(--color-brand-red);
+  box-shadow: 0 4px 16px rgba(255, 0, 0, 0.3);
+}
 
 .quantityControl {
   display: flex;

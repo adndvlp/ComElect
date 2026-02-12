@@ -4,7 +4,7 @@ import config from "@payload-config";
 import ProductDetail from "@/src/components/products/ProductDetail";
 import type { Product } from "@/payload-types";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 interface ProductPageProps {
   params: Promise<{
