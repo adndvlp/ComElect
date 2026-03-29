@@ -11,33 +11,42 @@ import styles from "./CatalogClient.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface CatalogClientProps {
-  products: Product[];
-  categories: Category[];
-  initialFilters?: {
-    category?: string;
-    search?: string;
-    sort?: string;
-  };
-}
-
-export default function CatalogClient({
-  products,
-  categories,
-  initialFilters = {},
-}: CatalogClientProps) {
+export default function CatalogClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState(
-    initialFilters.category || "all",
+    searchParams.get("category") || "all",
   );
-  const [searchQuery, setSearchQuery] = useState(initialFilters.search || "");
-  const [sortBy, setSortBy] = useState(initialFilters.sort || "newest");
-  const [filteredProducts, setFilteredProducts] = useState(products);
+  const [searchQuery, setSearchQuery] = useState(
+    searchParams.get("search") || "",
+  );
+  const [sortBy, setSortBy] = useState(
+    searchParams.get("sort") || "newest",
+  );
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+
+  // Fetch products and categories client-side
+  useEffect(() => {
+    Promise.all([
+      fetch(
+        "/api/products?where[isActive][equals]=true&limit=50&sort=-createdAt&depth=1",
+      ).then((r) => r.json()),
+      fetch("/api/categories?limit=100&sort=name").then((r) => r.json()),
+    ])
+      .then(([productsData, categoriesData]) => {
+        setProducts(productsData.docs || []);
+        setCategories(categoriesData.docs || []);
+      })
+      .catch(() => {})
+      .finally(() => setIsLoading(false));
+  }, []);
 
   // GSAP Animations
   useEffect(() => {
@@ -143,6 +152,23 @@ export default function CatalogClient({
     }
     return "";
   };
+
+  if (isLoading) {
+    return (
+      <div
+        style={{
+          minHeight: "60vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>
+          Cargando productos...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container} ref={containerRef}>

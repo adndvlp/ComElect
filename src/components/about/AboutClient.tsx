@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
@@ -63,7 +63,7 @@ interface AboutData {
 }
 
 interface AboutClientProps {
-  data: AboutData;
+  data?: AboutData | null;
 }
 
 const iconMap: { [key: string]: React.ReactNode } = {
@@ -113,11 +113,20 @@ const iconMap: { [key: string]: React.ReactNode } = {
   ),
 };
 
-export default function AboutClient({ data }: AboutClientProps) {
+export default function AboutClient({ data: initialData }: AboutClientProps) {
+  const [data, setData] = useState<AboutData | null>(initialData ?? null);
   const heroRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const valuesRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (data) return;
+    fetch("/api/globals/about-page?depth=1")
+      .then((r) => r.json())
+      .then((d) => setData(d))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -240,6 +249,19 @@ export default function AboutClient({ data }: AboutClientProps) {
 
   return (
     <div className={styles.container}>
+      {!data ? (
+        <div
+          style={{
+            minHeight: "60vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando...</p>
+        </div>
+      ) : (
+      <>
       {/* Hero Section */}
       <section ref={heroRef} className={styles.hero}>
         <div className={styles.heroBackground}>
@@ -487,6 +509,8 @@ export default function AboutClient({ data }: AboutClientProps) {
       <div className={styles.orb1}></div>
       <div className={styles.orb2}></div>
       <div className={styles.orb3}></div>
+      </>
+      )}
     </div>
   );
 }

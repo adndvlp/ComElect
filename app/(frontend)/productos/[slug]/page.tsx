@@ -1,36 +1,46 @@
-import { notFound } from "next/navigation";
-import { getPayload } from "payload";
-import config from "@payload-config";
+"use client";
+
+import { useParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import ProductDetail from "@/src/components/products/ProductDetail";
 import type { Product } from "@/payload-types";
 
-export const dynamic = "force-dynamic";
+export default function ProductPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
-interface ProductPageProps {
-  params: Promise<{
-    slug: string;
-  }>;
-}
+  useEffect(() => {
+    if (!slug) return;
+    fetch(`/api/products?where[slug][equals]=${encodeURIComponent(slug)}&limit=1&depth=2`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.docs?.length > 0) {
+          setProduct(data.docs[0]);
+        } else {
+          setNotFound(true);
+        }
+      })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false));
+  }, [slug]);
 
-export default async function ProductPage({ params }: ProductPageProps) {
-  const { slug } = await params;
-  const payload = await getPayload({ config });
-
-  const result = await payload.find({
-    collection: "products",
-    where: {
-      slug: {
-        equals: slug,
-      },
-    },
-    limit: 1,
-  });
-
-  const product = result.docs[0];
-
-  if (!product) {
-    notFound();
+  if (loading) {
+    return (
+      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando producto...</p>
+      </div>
+    );
   }
 
-  return <ProductDetail product={product as Product} />;
+  if (notFound || !product) {
+    return (
+      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Producto no encontrado.</p>
+      </div>
+    );
+  }
+
+  return <ProductDetail product={product} />;
 }

@@ -1,24 +1,20 @@
-import { getPayload } from "payload";
-import config from "@payload-config";
+"use client";
+
+import { useState, useEffect } from "react";
 import ProductShowcaseClient from "./ProductShowcaseClient";
 import type { Product } from "@/payload-types";
 
-export default async function ProductShowcase() {
-  const payload = await getPayload({ config });
+export default function ProductShowcase() {
+  const [products, setProducts] = useState<Product[]>([]);
 
-  const products = await payload.find({
-    collection: "products",
-    where: {
-      isActive: {
-        equals: true,
-      },
-      isFeatured: {
-        equals: true,
-      },
-    },
-    limit: 6,
-    sort: "sortOrder", // Los productos con sortOrder menor aparecen primero
-  });
+  useEffect(() => {
+    fetch(
+      "/api/products?where[isActive][equals]=true&where[isFeatured][equals]=true&limit=6&sort=sortOrder&depth=1",
+    )
+      .then((r) => r.json())
+      .then((data) => setProducts(data.docs || []))
+      .catch(() => {});
+  }, []);
 
-  return <ProductShowcaseClient products={products.docs as Product[]} />;
+  return <ProductShowcaseClient products={products} />;
 }
