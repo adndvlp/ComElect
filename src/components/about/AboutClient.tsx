@@ -234,7 +234,7 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
     });
 
     return () => ctx.revert();
-  }, []);
+  }, [data]);
 
   // Parse Lexical content to plain text
   const getTextFromLexical = (content: any): string => {

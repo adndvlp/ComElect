@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import CatalogClient from "@/src/components/catalog/CatalogClient";
 
 export const metadata = {
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function CatalogPage() {
-  return <CatalogClient />;
+  return (
+    <Suspense fallback={<div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando productos...</p></div>}>
+      <CatalogClient />
+    </Suspense>
+  );
 }
