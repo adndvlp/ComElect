@@ -1,8 +1,12 @@
 import { CollectionConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdmin } from "../access";
 
 export const Media: CollectionConfig = {
   slug: "media",
+  labels: {
+    singular: "Archivo",
+    plural: "Archivos",
+  },
   upload: {
     imageSizes: [
       {
@@ -29,15 +33,15 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: isAdminOrEditor,
-    update: isAdminOrEditor,
-    delete: isAdminOrEditor,
-    admin: ({ req: { user } }) =>
-      !!user && (user.role === "admin" || user.role === "editor"),
+    create: isAdmin,
+    update: isAdmin,
+    delete: isAdmin,
+    admin: ({ req: { user } }) => !!user && user.role === "admin",
   },
   fields: [
     {
       name: "alt",
+      label: "Texto Alternativo",
       type: "text",
       required: true,
     },

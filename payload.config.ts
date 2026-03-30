@@ -34,6 +34,7 @@ export default buildConfig({
 
   i18n: {
     supportedLanguages: { es },
+    fallbackLanguage: "es",
   },
 
   collections: [Users, Products, Categories, Orders, Cart, Media],

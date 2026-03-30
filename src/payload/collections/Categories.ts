@@ -1,22 +1,26 @@
 import { CollectionConfig } from "payload";
-import { isAdminOrEditor } from "../access";
+import { isAdmin } from "../access";
 
 export const Categories: CollectionConfig = {
   slug: "categories",
+  labels: {
+    singular: "Categoría",
+    plural: "Categorías",
+  },
   admin: {
     useAsTitle: "name",
   },
   access: {
-    read: () => true, // Todos pueden leer categorías
-    create: isAdminOrEditor,
-    update: isAdminOrEditor,
-    delete: isAdminOrEditor,
-    admin: ({ req: { user } }) =>
-      !!user && (user.role === "admin" || user.role === "editor"),
+    read: () => true,
+    create: isAdmin,
+    update: isAdmin,
+    delete: isAdmin,
+    admin: ({ req: { user } }) => !!user && user.role === "admin",
   },
   fields: [
     {
       name: "name",
+      label: "Nombre",
       type: "text",
       required: true,
       admin: {
@@ -26,6 +30,7 @@ export const Categories: CollectionConfig = {
     },
     {
       name: "slug",
+      label: "Slug (URL)",
       type: "text",
       required: true,
       unique: true,
@@ -48,6 +53,7 @@ export const Categories: CollectionConfig = {
     },
     {
       name: "description",
+      label: "Descripción",
       type: "textarea",
       admin: {
         description: "Descripción opcional de la categoría",

@@ -138,7 +138,7 @@ export interface User {
   id: number;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'editor' | 'customer';
+  role: 'admin' | 'customer';
   stripeCustomerId?: string | null;
   addresses?:
     | {

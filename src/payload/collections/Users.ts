@@ -1,71 +1,66 @@
 import { CollectionConfig } from "payload";
-import { isAdmin, isAdminOrEditor, isAdminOrSelf } from "../access";
-
-const isAdminOrEditorForHidden = ({ user }: any) => {
-  if (!user) return true; // Hide for non-authenticated
-  return user.role === "customer"; // Hide for customers
-};
+import { isAdmin, isAdminOrSelf } from "../access";
 
 export const Users: CollectionConfig = {
   slug: "users",
+  labels: {
+    singular: "Usuario",
+    plural: "Usuarios",
+  },
   auth: {
     useAPIKey: true,
   },
   admin: {
     useAsTitle: "email",
-    // Solo admins y editores pueden ver esta colección en el admin
-    hidden: isAdminOrEditorForHidden,
+    hidden: ({ user }: any) => !user || user.role !== "admin",
   },
   access: {
-    // Crear: cualquiera puede crear cuenta (registro público)
+    // Crear: cualquiera puede registrarse
     create: () => true,
-
-    // Leer: usuarios pueden leer su propia info, admins/editores pueden leer todo
+    // Leer: el admin ve todo, los clientes solo su propia info
     read: ({ req: { user } }) => {
       if (!user) return false;
-      if (user.role === "admin" || user.role === "editor") return true;
-      // Los customers solo pueden leer su propia información
+      if (user.role === "admin") return true;
       return {
         id: {
           equals: user.id,
         },
       };
     },
-
-    // Actualizar: usuarios pueden actualizar su propia info, admins pueden actualizar todo
+    // Actualizar: cada quien su cuenta, admin puede todo
     update: isAdminOrSelf,
-
-    // Eliminar: solo admins
+    // Eliminar: solo admin
     delete: isAdmin,
-
-    // Admin panel: solo admins y editores
-    admin: ({ req: { user } }) =>
-      !!user && (user.role === "admin" || user.role === "editor"),
+    // Panel admin: solo admin
+    admin: ({ req: { user } }) => !!user && user.role === "admin",
   },
   fields: [
     {
       name: "firstName",
+      label: "Nombre",
       type: "text",
       required: true,
     },
     {
       name: "lastName",
+      label: "Apellido",
       type: "text",
       required: true,
     },
     {
       name: "role",
+      label: "Rol",
       type: "select",
       required: true,
       defaultValue: "customer",
       options: [
-        { label: "Admin", value: "admin" },
-        { label: "Editor", value: "editor" },
-        { label: "Customer", value: "customer" },
+        { label: "Administrador", value: "admin" },
+        { label: "Cliente", value: "customer" },
       ],
     },
     {
       name: "stripeCustomerId",
+      label: "ID Cliente Stripe",
       type: "text",
       admin: {
         position: "sidebar",
@@ -73,30 +68,37 @@ export const Users: CollectionConfig = {
     },
     {
       name: "addresses",
+      label: "Direcciones",
       type: "array",
       fields: [
         {
           name: "street",
+          label: "Calle",
           type: "text",
         },
         {
           name: "city",
+          label: "Ciudad",
           type: "text",
         },
         {
           name: "state",
+          label: "Estado",
           type: "text",
         },
         {
           name: "zipCode",
+          label: "Código Postal",
           type: "text",
         },
         {
           name: "country",
+          label: "País",
           type: "text",
         },
         {
           name: "isDefault",
+          label: "Dirección Principal",
           type: "checkbox",
           defaultValue: false,
         },
