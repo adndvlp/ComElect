@@ -3,6 +3,8 @@ import "./globals.css";
 import Header from "@/src/components/layout/Header";
 import Footer from "@/src/components/layout/Footer";
 
+export const revalidate = false;
+
 export const metadata: Metadata = {
   title: "MR.V - Jerseys de Fútbol Premium",
   description:
