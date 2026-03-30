@@ -11,7 +11,22 @@ export const metadata = {
 
 export default function CatalogPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando productos...</p></div>}>
+    <Suspense
+      fallback={
+        <div
+          style={{
+            minHeight: "60vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <p style={{ color: "#aaa", fontSize: "1.2rem" }}>
+            Cargando productos...
+          </p>
+        </div>
+      }
+    >
       <CatalogClient />
     </Suspense>
   );

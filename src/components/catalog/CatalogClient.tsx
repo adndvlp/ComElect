@@ -23,9 +23,7 @@ export default function CatalogClient() {
   const [searchQuery, setSearchQuery] = useState(
     searchParams.get("search") || "",
   );
-  const [sortBy, setSortBy] = useState(
-    searchParams.get("sort") || "newest",
-  );
+  const [sortBy, setSortBy] = useState(searchParams.get("sort") || "newest");
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);

@@ -13,7 +13,9 @@ export default function ProductPageClient() {
 
   useEffect(() => {
     if (!slug) return;
-    fetch(`/api/products?where[slug][equals]=${encodeURIComponent(slug)}&limit=1&depth=2`)
+    fetch(
+      `/api/products?where[slug][equals]=${encodeURIComponent(slug)}&limit=1&depth=2`,
+    )
       .then((r) => r.json())
       .then((data) => {
         if (data.docs?.length > 0) {
@@ -28,16 +30,34 @@ export default function ProductPageClient() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando producto...</p>
+      <div
+        style={{
+          minHeight: "60vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>
+          Cargando producto...
+        </p>
       </div>
     );
   }
 
   if (notFound || !product) {
     return (
-      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Producto no encontrado.</p>
+      <div
+        style={{
+          minHeight: "60vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>
+          Producto no encontrado.
+        </p>
       </div>
     );
   }

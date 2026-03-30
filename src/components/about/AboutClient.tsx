@@ -261,255 +261,264 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
           <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando...</p>
         </div>
       ) : (
-      <>
-      {/* Hero Section */}
-      <section ref={heroRef} className={styles.hero}>
-        <div className={styles.heroBackground}>
-          {data.hero.backgroundImage?.url && (
-            <Image
-              src={data.hero.backgroundImage.url}
-              alt="Hero background"
-              fill
-              className={styles.heroBackgroundImage}
-              priority
-            />
-          )}
-          <div className={styles.heroOverlay}></div>
-        </div>
-        <div className={styles.heroContent}>
-          <h1 className={styles.heroTitle}>{data.hero.title}</h1>
-          <p className={styles.heroSubtitle}>{data.hero.subtitle}</p>
-        </div>
-        <div className={styles.scrollIndicator}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <polyline points="7 13 12 18 17 13" />
-            <polyline points="7 6 12 11 17 6" />
-          </svg>
-        </div>
-      </section>
-
-      {/* Story Section */}
-      <section ref={storyRef} className={styles.storySection}>
-        <div className={styles.container}>
-          <div className={styles.storyGrid}>
-            <div className={styles.storyContent}>
-              <h2 className={styles.sectionTitle}>{data.story.title}</h2>
-              <div className={styles.storyText}>
-                {getTextFromLexical(data.story.content)}
-              </div>
+        <>
+          {/* Hero Section */}
+          <section ref={heroRef} className={styles.hero}>
+            <div className={styles.heroBackground}>
+              {data.hero.backgroundImage?.url && (
+                <Image
+                  src={data.hero.backgroundImage.url}
+                  alt="Hero background"
+                  fill
+                  className={styles.heroBackgroundImage}
+                  priority
+                />
+              )}
+              <div className={styles.heroOverlay}></div>
             </div>
-            {data.story.image?.url && (
-              <div className={styles.storyImage}>
-                <div className={styles.imageWrapper}>
-                  <Image
-                    src={data.story.image.url}
-                    alt="Our story"
-                    fill
-                    className={styles.image}
-                  />
+            <div className={styles.heroContent}>
+              <h1 className={styles.heroTitle}>{data.hero.title}</h1>
+              <p className={styles.heroSubtitle}>{data.hero.subtitle}</p>
+            </div>
+            <div className={styles.scrollIndicator}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polyline points="7 13 12 18 17 13" />
+                <polyline points="7 6 12 11 17 6" />
+              </svg>
+            </div>
+          </section>
+
+          {/* Story Section */}
+          <section ref={storyRef} className={styles.storySection}>
+            <div className={styles.container}>
+              <div className={styles.storyGrid}>
+                <div className={styles.storyContent}>
+                  <h2 className={styles.sectionTitle}>{data.story.title}</h2>
+                  <div className={styles.storyText}>
+                    {getTextFromLexical(data.story.content)}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Mission & Vision */}
-      <section className={styles.missionVisionSection}>
-        <div className={styles.containerWide}>
-          <div className={styles.missionVisionGrid}>
-            <div className={`${styles.card} ${styles.missionCard}`}>
-              <div className={styles.cardIcon}>
-                {iconMap[data.mission.icon] || iconMap.heart}
-              </div>
-              <h3 className={styles.cardTitle}>{data.mission.title}</h3>
-              <p className={styles.cardDescription}>
-                {data.mission.description}
-              </p>
-            </div>
-
-            <div className={`${styles.card} ${styles.visionCard}`}>
-              <div className={styles.cardIcon}>
-                {iconMap[data.vision.icon] || iconMap.eye}
-              </div>
-              <h3 className={styles.cardTitle}>{data.vision.title}</h3>
-              <p className={styles.cardDescription}>
-                {data.vision.description}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Values */}
-      <section ref={valuesRef} className={styles.valuesSection}>
-        <div className={styles.containerWide}>
-          <h2 className={styles.sectionTitleCenter}>Nuestros Valores</h2>
-          <div className={styles.valuesGrid}>
-            {data.values.map((value, index) => (
-              <div key={index} className={styles.valueCard}>
-                <div className={styles.valueIcon}>
-                  {iconMap[value.icon] || iconMap.shield}
-                </div>
-                <h3 className={styles.valueTitle}>{value.title}</h3>
-                <p className={styles.valueDescription}>{value.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section ref={statsRef} className={styles.statsSection}>
-        <div className={styles.containerWide}>
-          <div className={styles.statsGrid}>
-            {data.stats.map((stat, index) => (
-              <div key={index} className={styles.statCard}>
-                <div className={styles.statNumber}>{stat.number}</div>
-                <div className={styles.statLabel}>{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Team Section */}
-      {data.team && data.team.length > 0 && (
-        <section className={styles.teamSection}>
-          <div className={styles.containerWide}>
-            <h2 className={styles.sectionTitleCenter}>Nuestro Equipo</h2>
-            <div className={styles.teamGrid}>
-              {data.team.map((member, index) => (
-                <div key={index} className={styles.teamCard}>
-                  {member.image?.url && (
-                    <div className={styles.teamImage}>
+                {data.story.image?.url && (
+                  <div className={styles.storyImage}>
+                    <div className={styles.imageWrapper}>
                       <Image
-                        src={member.image.url}
-                        alt={member.name}
+                        src={data.story.image.url}
+                        alt="Our story"
                         fill
                         className={styles.image}
                       />
                     </div>
-                  )}
-                  <div className={styles.teamInfo}>
-                    <h3 className={styles.teamName}>{member.name}</h3>
-                    <p className={styles.teamRole}>{member.role}</p>
-                    {member.bio && (
-                      <p className={styles.teamBio}>{member.bio}</p>
-                    )}
-                    {member.social && (
-                      <div className={styles.teamSocial}>
-                        {member.social.instagram && (
-                          <a
-                            href={member.social.instagram}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.socialLink}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                              width="20"
-                              height="20"
-                            >
-                              <rect
-                                x="2"
-                                y="2"
-                                width="20"
-                                height="20"
-                                rx="5"
-                                ry="5"
-                              />
-                              <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
-                              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                            </svg>
-                          </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Mission & Vision */}
+          <section className={styles.missionVisionSection}>
+            <div className={styles.containerWide}>
+              <div className={styles.missionVisionGrid}>
+                <div className={`${styles.card} ${styles.missionCard}`}>
+                  <div className={styles.cardIcon}>
+                    {iconMap[data.mission.icon] || iconMap.heart}
+                  </div>
+                  <h3 className={styles.cardTitle}>{data.mission.title}</h3>
+                  <p className={styles.cardDescription}>
+                    {data.mission.description}
+                  </p>
+                </div>
+
+                <div className={`${styles.card} ${styles.visionCard}`}>
+                  <div className={styles.cardIcon}>
+                    {iconMap[data.vision.icon] || iconMap.eye}
+                  </div>
+                  <h3 className={styles.cardTitle}>{data.vision.title}</h3>
+                  <p className={styles.cardDescription}>
+                    {data.vision.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Values */}
+          <section ref={valuesRef} className={styles.valuesSection}>
+            <div className={styles.containerWide}>
+              <h2 className={styles.sectionTitleCenter}>Nuestros Valores</h2>
+              <div className={styles.valuesGrid}>
+                {data.values.map((value, index) => (
+                  <div key={index} className={styles.valueCard}>
+                    <div className={styles.valueIcon}>
+                      {iconMap[value.icon] || iconMap.shield}
+                    </div>
+                    <h3 className={styles.valueTitle}>{value.title}</h3>
+                    <p className={styles.valueDescription}>
+                      {value.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Stats */}
+          <section ref={statsRef} className={styles.statsSection}>
+            <div className={styles.containerWide}>
+              <div className={styles.statsGrid}>
+                {data.stats.map((stat, index) => (
+                  <div key={index} className={styles.statCard}>
+                    <div className={styles.statNumber}>{stat.number}</div>
+                    <div className={styles.statLabel}>{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Team Section */}
+          {data.team && data.team.length > 0 && (
+            <section className={styles.teamSection}>
+              <div className={styles.containerWide}>
+                <h2 className={styles.sectionTitleCenter}>Nuestro Equipo</h2>
+                <div className={styles.teamGrid}>
+                  {data.team.map((member, index) => (
+                    <div key={index} className={styles.teamCard}>
+                      {member.image?.url && (
+                        <div className={styles.teamImage}>
+                          <Image
+                            src={member.image.url}
+                            alt={member.name}
+                            fill
+                            className={styles.image}
+                          />
+                        </div>
+                      )}
+                      <div className={styles.teamInfo}>
+                        <h3 className={styles.teamName}>{member.name}</h3>
+                        <p className={styles.teamRole}>{member.role}</p>
+                        {member.bio && (
+                          <p className={styles.teamBio}>{member.bio}</p>
                         )}
-                        {member.social.linkedin && (
-                          <a
-                            href={member.social.linkedin}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.socialLink}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                              width="20"
-                              height="20"
-                            >
-                              <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" />
-                              <circle cx="4" cy="4" r="2" />
-                            </svg>
-                          </a>
-                        )}
-                        {member.social.twitter && (
-                          <a
-                            href={member.social.twitter}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.socialLink}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                              width="20"
-                              height="20"
-                            >
-                              <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
-                            </svg>
-                          </a>
+                        {member.social && (
+                          <div className={styles.teamSocial}>
+                            {member.social.instagram && (
+                              <a
+                                href={member.social.instagram}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.socialLink}
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  width="20"
+                                  height="20"
+                                >
+                                  <rect
+                                    x="2"
+                                    y="2"
+                                    width="20"
+                                    height="20"
+                                    rx="5"
+                                    ry="5"
+                                  />
+                                  <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                                  <line
+                                    x1="17.5"
+                                    y1="6.5"
+                                    x2="17.51"
+                                    y2="6.5"
+                                  />
+                                </svg>
+                              </a>
+                            )}
+                            {member.social.linkedin && (
+                              <a
+                                href={member.social.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.socialLink}
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  width="20"
+                                  height="20"
+                                >
+                                  <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" />
+                                  <circle cx="4" cy="4" r="2" />
+                                </svg>
+                              </a>
+                            )}
+                            {member.social.twitter && (
+                              <a
+                                href={member.social.twitter}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.socialLink}
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  width="20"
+                                  height="20"
+                                >
+                                  <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
+                                </svg>
+                              </a>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+              </div>
+            </section>
+          )}
 
-      {/* Gallery */}
-      {data.gallery && data.gallery.length > 0 && (
-        <section className={styles.gallerySection}>
-          <div className={styles.containerWide}>
-            <h2 className={styles.sectionTitleCenter}>Galería</h2>
-            <div className={styles.galleryGrid}>
-              {data.gallery.map((item, index) => (
-                <div key={index} className={styles.galleryItem}>
-                  <Image
-                    src={item.image.url}
-                    alt={item.caption || `Gallery image ${index + 1}`}
-                    fill
-                    className={styles.galleryImage}
-                  />
-                  {item.caption && (
-                    <div className={styles.galleryCaption}>{item.caption}</div>
-                  )}
+          {/* Gallery */}
+          {data.gallery && data.gallery.length > 0 && (
+            <section className={styles.gallerySection}>
+              <div className={styles.containerWide}>
+                <h2 className={styles.sectionTitleCenter}>Galería</h2>
+                <div className={styles.galleryGrid}>
+                  {data.gallery.map((item, index) => (
+                    <div key={index} className={styles.galleryItem}>
+                      <Image
+                        src={item.image.url}
+                        alt={item.caption || `Gallery image ${index + 1}`}
+                        fill
+                        className={styles.galleryImage}
+                      />
+                      {item.caption && (
+                        <div className={styles.galleryCaption}>
+                          {item.caption}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+            </section>
+          )}
+
+          {/* CTA Section */}
+          <section className={styles.ctaSection}>
+            <div className={styles.ctaContent}>
+              <h2 className={styles.ctaTitle}>{data.cta.title}</h2>
+              <p className={styles.ctaDescription}>{data.cta.description}</p>
+              <Link href={data.cta.buttonLink} className={styles.ctaButton}>
+                {data.cta.buttonText}
+              </Link>
             </div>
-          </div>
-        </section>
-      )}
+          </section>
 
-      {/* CTA Section */}
-      <section className={styles.ctaSection}>
-        <div className={styles.ctaContent}>
-          <h2 className={styles.ctaTitle}>{data.cta.title}</h2>
-          <p className={styles.ctaDescription}>{data.cta.description}</p>
-          <Link href={data.cta.buttonLink} className={styles.ctaButton}>
-            {data.cta.buttonText}
-          </Link>
-        </div>
-      </section>
-
-      {/* Animated Background Orbs */}
-      <div className={styles.orb1}></div>
-      <div className={styles.orb2}></div>
-      <div className={styles.orb3}></div>
-      </>
+          {/* Animated Background Orbs */}
+          <div className={styles.orb1}></div>
+          <div className={styles.orb2}></div>
+          <div className={styles.orb3}></div>
+        </>
       )}
     </div>
   );

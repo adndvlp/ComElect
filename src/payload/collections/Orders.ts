@@ -169,7 +169,12 @@ export const Orders: CollectionConfig = {
         { name: "street", label: "Calle", type: "text", required: true },
         { name: "city", label: "Ciudad", type: "text", required: true },
         { name: "state", label: "Estado", type: "text", required: true },
-        { name: "zipCode", label: "Código Postal", type: "text", required: true },
+        {
+          name: "zipCode",
+          label: "Código Postal",
+          type: "text",
+          required: true,
+        },
         { name: "country", label: "País", type: "text", required: true },
       ],
     },

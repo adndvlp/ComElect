@@ -793,4 +793,36 @@
     width: 60px;
     height: 60px;
   }
+
+  .personalizationSection {
+    padding: var(--spacing-md);
+    gap: var(--spacing-sm);
+  }
+
+  .personalizationHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  .typeButtons {
+    grid-template-columns: 1fr;
+  }
+
+  .typeButton {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .typeButtonContent {
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+  }
+
+  .input {
+    font-size: 16px; /* evita zoom automático en iOS */
+  }
+
+  .autocompleteList {
+    max-height: 200px;
+  }
 }
