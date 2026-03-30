@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import CartClient from "@/src/components/cart/CartClient";
 
 export const metadata = {

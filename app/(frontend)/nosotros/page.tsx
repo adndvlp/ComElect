@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import { Metadata } from "next";
 import AboutClient from "@/src/components/about/AboutClient";
 

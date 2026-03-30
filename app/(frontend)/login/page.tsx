@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import LoginClient from "@/src/components/auth/LoginClient";
 
 export const metadata = {

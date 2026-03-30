@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import CheckoutClient from "@/src/components/checkout/CheckoutClient";
 
 export const metadata = {

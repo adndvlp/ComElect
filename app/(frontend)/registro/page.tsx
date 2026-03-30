@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import RegistroClient from "@/src/components/auth/RegistroClient";
 
 export const metadata = {

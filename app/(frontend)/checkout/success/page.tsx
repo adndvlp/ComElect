@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import { Suspense } from "react";
 import CheckoutSuccessClient from "@/src/components/checkout/CheckoutSuccessClient";
 

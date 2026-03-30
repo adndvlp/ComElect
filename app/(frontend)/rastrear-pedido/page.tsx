@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import RastrearPedidoClient from "@/src/components/orders/RastrearPedidoClient";
 
 export const metadata = {

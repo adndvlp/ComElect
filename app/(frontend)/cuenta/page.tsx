@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import CuentaClient from "@/src/components/account/CuentaClient";
 
 export const metadata = {

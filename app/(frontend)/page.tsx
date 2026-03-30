@@ -1,3 +1,5 @@
+export const revalidate = false;
+
 import Hero from "@/src/components/Hero";
 import ProductShowcase from "@/src/components/ProductShowcase";
 
