@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe, formatAmountForStripe } from "@/src/lib/stripe";
+import { getStripe, formatAmountForStripe } from "@/src/lib/stripe";
 import { getPayload } from "payload";
 import config from "@/payload.config";
 
 export async function POST(req: NextRequest) {
   try {
     const payload = await getPayload({ config });
+    const stripe = getStripe();
     const body = await req.json();
     const { items } = body;
 

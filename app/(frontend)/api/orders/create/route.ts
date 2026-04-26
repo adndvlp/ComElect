@@ -38,6 +38,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Fetch product prices from DB to prevent price tampering
+    const productIds = cartItems.map((item: any) => Number(item.id));
+    const { docs: dbProducts } = await payload.find({
+      collection: "products",
+      where: { id: { in: productIds.join(",") as unknown as string } },
+      limit: productIds.length,
+    });
+
+    const productMap = new Map(
+      dbProducts.map((p) => [String(p.id), p]),
+    );
+
+    for (const item of cartItems) {
+      const dbProduct = productMap.get(String(item.id));
+      if (!dbProduct) {
+        return NextResponse.json(
+          { error: `Producto no encontrado: ${item.id}` },
+          { status: 400 },
+        );
+      }
+    }
+
     // Get site settings for shipping
     const siteSettings = await payload.findGlobal({
       slug: "site-settings",
@@ -45,10 +67,16 @@ export async function POST(req: NextRequest) {
 
     const shippingCost = siteSettings.shipping?.cost || 150;
 
-    // Calculate totals
+    // Calculate totals using server-side prices
     const subtotal = cartItems.reduce((sum: number, item: any) => {
-      const itemPrice = item.price;
-      const personalizationPrice = item.personalization?.price || 0;
+      const dbProduct = productMap.get(String(item.id))!;
+      const itemPrice = dbProduct.price;
+      const personalizationPrice =
+        item.personalization?.type === "official"
+          ? dbProduct.personalizationOfficialPrice || 0
+          : item.personalization?.type === "standard"
+            ? dbProduct.personalizationStandardPrice || 0
+            : 0;
       return sum + (itemPrice + personalizationPrice) * item.quantity;
     }, 0);
     const shipping =
@@ -60,12 +88,15 @@ export async function POST(req: NextRequest) {
 
     // Create order - differentiate between guest and authenticated users
     const orderData: any = {
-      items: cartItems.map((item: any) => ({
-        product: Number(item.id),
-        quantity: item.quantity,
-        price: item.price,
-        personalization: item.personalization || undefined,
-      })),
+      items: cartItems.map((item: any) => {
+        const dbProduct = productMap.get(String(item.id))!;
+        return {
+          product: Number(item.id),
+          quantity: item.quantity,
+          price: dbProduct.price,
+          personalization: item.personalization || undefined,
+        };
+      }),
       subtotal,
       shipping,
       total,

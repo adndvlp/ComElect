@@ -6,7 +6,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./Hero.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+let pluginRegistered = false;
 
 export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -15,6 +15,10 @@ export default function Hero() {
   const ctaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
     const ctx = gsap.context(() => {
       // Animación de entrada
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });

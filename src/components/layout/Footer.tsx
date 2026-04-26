@@ -1,24 +1,20 @@
 import Link from "next/link";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import styles from "./Footer.module.css";
 
-async function getSiteSettings() {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_SITE_URL}/api/globals/site-settings`,
-      {
-        next: { revalidate: 60 }, // Cache por 1 minuto
-      },
-    );
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
 export default async function Footer() {
-  const settings = await getSiteSettings();
-  const social = settings?.socialMedia || {};
+  let social: Record<string, string | null | undefined> = {};
+
+  try {
+    const payload = await getPayload({ config });
+    const settings = await payload.findGlobal({
+      slug: "site-settings",
+    });
+    social = settings.socialMedia || {};
+  } catch {
+    // Fallback to empty social links
+  }
 
   return (
     <footer className={styles.footer}>
@@ -26,15 +22,10 @@ export default async function Footer() {
         <div className={styles.grid}>
           <div className={styles.column}>
             <div className={styles.brandLogo}>
-              {/* <img
-                src="/logo.png"
-                alt="MR.V Logo"
-                className={styles.logoImage}
-              /> */}
               <h3 className={styles.title}>MR.V</h3>
             </div>
             <p className={styles.description}>
-              La mejor selección de jerseys de fútbol. Calidad premium,
+              La mejor seleccion de jerseys de futbol. Calidad premium,
               autenticidad garantizada.
             </p>
           </div>
@@ -49,7 +40,7 @@ export default async function Footer() {
               </li>
               <li>
                 <Link href="/categorias" className={styles.link}>
-                  Categorías
+                  Categorias
                 </Link>
               </li>
               <li>
@@ -65,7 +56,7 @@ export default async function Footer() {
             <ul className={styles.links}>
               <li>
                 <Link href="/envios" className={styles.link}>
-                  Envíos
+                  Envios
                 </Link>
               </li>
               <li>
@@ -82,7 +73,7 @@ export default async function Footer() {
           </div>
 
           <div className={styles.column}>
-            <h4 className={styles.columnTitle}>Síguenos</h4>
+            <h4 className={styles.columnTitle}>Siguenos</h4>
             <div className={styles.social}>
               {social.facebook && (
                 <a
@@ -144,14 +135,15 @@ export default async function Footer() {
 
         <div className={styles.bottom}>
           <p className={styles.copyright}>
-            © {new Date().getFullYear()} MR.V. Todos los derechos reservados.
+            &copy; {new Date().getFullYear()} MR.V. Todos los derechos
+            reservados.
           </p>
           <div className={styles.legal}>
             <Link href="/privacidad" className={styles.legalLink}>
               Privacidad
             </Link>
             <Link href="/terminos" className={styles.legalLink}>
-              Términos
+              Terminos
             </Link>
           </div>
         </div>

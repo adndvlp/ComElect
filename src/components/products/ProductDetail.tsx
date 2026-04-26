@@ -10,7 +10,7 @@ import { useCart } from "@/src/hooks/useCart";
 import playersData from "@/src/data/players.json";
 import styles from "./ProductDetail.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+let pluginRegistered = false;
 
 interface ProductDetailProps {
   product: Product;
@@ -93,8 +93,12 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   };
 
   useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
     const ctx = gsap.context(() => {
-      // Animación de entrada de la imagen
+      // Animacion de entrada de la imagen
       gsap.from(imageRef.current, {
         opacity: 0,
         scale: 0.95,

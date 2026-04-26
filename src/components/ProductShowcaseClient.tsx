@@ -8,7 +8,7 @@ import Image from "next/image";
 import type { Product } from "@/payload-types";
 import styles from "./ProductShowcase.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+let pluginRegistered = false;
 
 interface ProductShowcaseClientProps {
   products: Product[];
@@ -22,8 +22,12 @@ export default function ProductShowcaseClient({
   const cardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
     const ctx = gsap.context(() => {
-      // Animación del título
+      // Animacion del titulo
       gsap.from(titleRef.current, {
         scrollTrigger: {
           trigger: titleRef.current,

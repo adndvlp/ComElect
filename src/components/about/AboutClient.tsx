@@ -7,9 +7,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./AboutClient.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+let pluginRegistered = false;
 
-interface AboutData {
+export interface AboutData {
   hero: {
     title: string;
     subtitle: string;
@@ -129,6 +129,10 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
   }, []);
 
   useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
     const ctx = gsap.context(() => {
       // Hero Animation
       const heroTl = gsap.timeline();

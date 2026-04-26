@@ -13,6 +13,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (password.length < 8) {
+      return NextResponse.json(
+        { error: "La contrasena debe tener al menos 8 caracteres" },
+        { status: 400 },
+      );
+    }
+
+    if (!email.includes("@")) {
+      return NextResponse.json(
+        { error: "Email invalido" },
+        { status: 400 },
+      );
+    }
+
     const payload = await getPayload({ config });
 
     // Check if user already exists

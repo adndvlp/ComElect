@@ -9,14 +9,21 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Product, Category } from "@/payload-types";
 import styles from "./CatalogClient.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+let pluginRegistered = false;
 
-export default function CatalogClient() {
+interface CatalogClientProps {
+  initialProducts: Product[];
+  initialCategories: Category[];
+}
+
+export default function CatalogClient({
+  initialProducts,
+  initialCategories,
+}: CatalogClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [products] = useState<Product[]>(initialProducts);
+  const [categories] = useState<Category[]>(initialCategories);
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get("category") || "all",
   );
@@ -24,32 +31,20 @@ export default function CatalogClient() {
     searchParams.get("search") || "",
   );
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "newest");
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] =
+    useState<Product[]>(initialProducts);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
-  // Fetch products and categories client-side
-  useEffect(() => {
-    Promise.all([
-      fetch(
-        "/api/products?where[isActive][equals]=true&limit=50&sort=-createdAt&depth=1",
-      ).then((r) => r.json()),
-      fetch("/api/categories?limit=100&sort=name").then((r) => r.json()),
-    ])
-      .then(([productsData, categoriesData]) => {
-        setProducts(productsData.docs || []);
-        setCategories(categoriesData.docs || []);
-      })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
-  }, []);
-
   // GSAP Animations
   useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
     const ctx = gsap.context(() => {
-      // Header animation
       if (headerRef.current) {
         gsap.from(headerRef.current, {
           y: -100,
@@ -60,7 +55,6 @@ export default function CatalogClient() {
         });
       }
 
-      // Grid items stagger animation
       if (gridRef.current) {
         const cards = gridRef.current.querySelectorAll(
           `.${styles.productCard}`,
@@ -114,7 +108,9 @@ export default function CatalogClient() {
 
     if (selectedCategory && selectedCategory !== "all") {
       filtered = filtered.filter(
-        (p) => p.category && (p.category as any).slug === selectedCategory,
+        (p) =>
+          p.category &&
+          (p.category as unknown as { slug: string }).slug === selectedCategory,
       );
     }
 
@@ -127,7 +123,6 @@ export default function CatalogClient() {
       );
     }
 
-    // Sort
     if (sortBy === "price-asc") {
       filtered.sort((a, b) => a.price - b.price);
     } else if (sortBy === "price-desc") {
@@ -146,38 +141,19 @@ export default function CatalogClient() {
       product.images[0].image &&
       typeof product.images[0].image === "object"
     ) {
-      return product.images[0].image.url || "";
+      return (product.images[0].image as { url?: string }).url || "";
     }
     return "";
   };
 
-  if (isLoading) {
-    return (
-      <div
-        style={{
-          minHeight: "60vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <p style={{ color: "#aaa", fontSize: "1.2rem" }}>
-          Cargando productos...
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.container} ref={containerRef}>
-      {/* Animated background orbs */}
       <div className={styles.backgroundOrb1}></div>
       <div className={styles.backgroundOrb2}></div>
       <div className={styles.backgroundOrb3}></div>
 
       {/* Filters Bar */}
       <div className={styles.filtersBar}>
-        {/* Search */}
         <div className={styles.searchWrapper}>
           <input
             type="text"
@@ -199,7 +175,6 @@ export default function CatalogClient() {
           </svg>
         </div>
 
-        {/* Categories */}
         <div className={styles.categoryGroups}>
           <button
             className={`${styles.categoryButton} ${
@@ -223,26 +198,23 @@ export default function CatalogClient() {
           ))}
         </div>
 
-        {/* Sort */}
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           className={styles.sortSelect}
         >
-          <option value="newest">Más recientes</option>
+          <option value="newest">Mas recientes</option>
           <option value="price-asc">Precio: Menor a Mayor</option>
           <option value="price-desc">Precio: Mayor a Menor</option>
           <option value="name">Nombre A-Z</option>
         </select>
       </div>
 
-      {/* Results count */}
       <div className={styles.resultsCount}>
         {filteredProducts.length}{" "}
         {filteredProducts.length === 1 ? "producto" : "productos"} encontrados
       </div>
 
-      {/* Products Grid */}
       {filteredProducts.length > 0 ? (
         <div className={styles.productsGrid} ref={gridRef}>
           {filteredProducts.map((product) => {
@@ -306,7 +278,7 @@ export default function CatalogClient() {
                   )}
                   {product.isBestseller && (
                     <span className={styles.bestsellerBadge}>
-                      🔥 Más Vendido
+                      Mas Vendido
                     </span>
                   )}
                 </div>
@@ -347,7 +319,7 @@ export default function CatalogClient() {
           </svg>
           <p className={styles.emptyText}>No se encontraron productos</p>
           <p className={styles.emptySubtext}>
-            Intenta ajustar los filtros o la búsqueda
+            Intenta ajustar los filtros o la busqueda
           </p>
         </div>
       )}

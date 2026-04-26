@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "./useAuth";
 
 export interface CartItem {
@@ -26,14 +26,12 @@ export function useCart() {
   const [isLoaded, setIsLoaded] = useState(false);
   const { user } = useAuth();
 
-  // Load cart - from DB if authenticated, localStorage if guest
   useEffect(() => {
     const loadCart = async () => {
       setIsLoaded(false);
 
       try {
         if (user) {
-          // Usuario autenticado: cargar desde DB
           const res = await fetch("/api/cart");
 
           if (res.ok) {
@@ -59,12 +57,10 @@ export function useCart() {
 
             setItems(dbItems);
 
-            // Migrar items de localStorage a DB si existen
             const localCart = localStorage.getItem(CART_STORAGE_KEY);
             if (localCart) {
               const localItems = JSON.parse(localCart);
               if (localItems.length > 0) {
-                // Combinar items locales con DB
                 const combined = [...dbItems];
                 localItems.forEach((localItem: CartItem) => {
                   const existingIndex = combined.findIndex(
@@ -85,7 +81,6 @@ export function useCart() {
             setIsLoaded(true);
             window.dispatchEvent(new Event("cart-updated"));
           } else {
-            // Si falla la autenticación, usar localStorage
             const savedCart = localStorage.getItem(CART_STORAGE_KEY);
             if (savedCart) {
               try {
@@ -98,7 +93,6 @@ export function useCart() {
             window.dispatchEvent(new Event("cart-updated"));
           }
         } else {
-          // Invitado: usar localStorage
           const savedCart = localStorage.getItem(CART_STORAGE_KEY);
           if (savedCart) {
             try {
@@ -124,7 +118,6 @@ export function useCart() {
     loadCart();
   }, [user]);
 
-  // Sync cart to DB or localStorage
   const syncCart = async (newItems: CartItem[]) => {
     if (user) {
       try {
@@ -144,11 +137,9 @@ export function useCart() {
           throw new Error("Error al sincronizar carrito");
         }
 
-        // Emitir evento después de sincronizar exitosamente
         window.dispatchEvent(new Event("cart-updated"));
       } catch (error) {
         console.error("Error sincronizando carrito:", error);
-        // Fallback a localStorage
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(newItems));
         window.dispatchEvent(new Event("cart-updated"));
       }
@@ -164,17 +155,10 @@ export function useCart() {
   ) => {
     const newItems = [...items];
 
-    // Buscar item existente considerando la personalización
     const existingItem = newItems.find((i) => {
       if (i.id !== item.id) return false;
-
-      // Si ninguno tiene personalización, son el mismo item
       if (!i.personalization && !item.personalization) return true;
-
-      // Si solo uno tiene personalización, son diferentes
       if (!i.personalization || !item.personalization) return false;
-
-      // Ambos tienen personalización, comparar los detalles
       return (
         i.personalization.type === item.personalization.type &&
         i.personalization.name === item.personalization.name &&
@@ -206,7 +190,10 @@ export function useCart() {
   };
 
   const removeItem = async (id: string) => {
-    const newItems = items.filter((item) => item.id !== id);
+    const index = items.findIndex((item) => item.id === id);
+    if (index === -1) return;
+    const newItems = [...items];
+    newItems.splice(index, 1);
     setItems(newItems);
     await syncCart(newItems);
   };
@@ -225,22 +212,25 @@ export function useCart() {
     window.dispatchEvent(new Event("cart-updated"));
   };
 
-  const getItemCount = () => {
+  const getItemCount = useCallback(() => {
     return items.reduce((total, item) => total + item.quantity, 0);
-  };
+  }, [items]);
 
-  const getSubtotal = () => {
+  const getSubtotal = useCallback(() => {
     return items.reduce((total, item) => {
       const itemPrice = item.price;
       const personalizationPrice = item.personalization?.price || 0;
       return total + (itemPrice + personalizationPrice) * item.quantity;
     }, 0);
-  };
+  }, [items]);
 
-  const getTotal = async () => {
-    const subtotal = getSubtotal();
+  const getTotal = useCallback(async () => {
+    const subtotal = items.reduce((total, item) => {
+      const itemPrice = item.price;
+      const personalizationPrice = item.personalization?.price || 0;
+      return total + (itemPrice + personalizationPrice) * item.quantity;
+    }, 0);
 
-    // Get dynamic settings from API
     try {
       const res = await fetch("/api/site-settings");
       if (res.ok) {
@@ -253,14 +243,13 @@ export function useCart() {
             : 0;
         return subtotal + shipping;
       }
-    } catch (error) {
+    } catch {
       // Fallback to defaults
     }
 
     const shipping = subtotal > 0 ? 150 : 0;
-    const tax = subtotal * 0.16;
-    return subtotal + shipping + tax;
-  };
+    return subtotal + shipping;
+  }, [items]);
 
   return {
     items,
@@ -270,7 +259,7 @@ export function useCart() {
     clearCart,
     itemCount: getItemCount(),
     subtotal: getSubtotal(),
-    total: getTotal(),
+    getTotal,
     isLoaded,
   };
 }

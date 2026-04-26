@@ -1,13 +1,39 @@
-export const revalidate = false;
-
 import { Suspense } from "react";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import CatalogClient from "@/src/components/catalog/CatalogClient";
 
 export const metadata = {
-  title: "Catálogo de Jerseys | MrV Jerseys",
+  title: "Catalogo de Jerseys | MrV Jerseys",
   description:
-    "Explora nuestra colección completa de jerseys de fútbol auténticos y restaurados",
+    "Explora nuestra coleccion completa de jerseys de futbol autenticos y restaurados",
 };
+
+async function CatalogContent() {
+  const payload = await getPayload({ config });
+
+  const [productsData, categoriesData] = await Promise.all([
+    payload.find({
+      collection: "products",
+      where: { isActive: { equals: true } },
+      limit: 50,
+      sort: "-createdAt",
+      depth: 1,
+    }),
+    payload.find({
+      collection: "categories",
+      limit: 100,
+      sort: "name",
+    }),
+  ]);
+
+  return (
+    <CatalogClient
+      initialProducts={productsData.docs}
+      initialCategories={categoriesData.docs}
+    />
+  );
+}
 
 export default function CatalogPage() {
   return (
@@ -27,7 +53,7 @@ export default function CatalogPage() {
         </div>
       }
     >
-      <CatalogClient />
+      <CatalogContent />
     </Suspense>
   );
 }
