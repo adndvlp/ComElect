@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
@@ -63,7 +63,7 @@ export interface AboutData {
 }
 
 interface AboutClientProps {
-  data?: AboutData | null;
+  data: AboutData;
 }
 
 const iconMap: { [key: string]: React.ReactNode } = {
@@ -113,20 +113,18 @@ const iconMap: { [key: string]: React.ReactNode } = {
   ),
 };
 
-export default function AboutClient({ data: initialData }: AboutClientProps) {
-  const [data, setData] = useState<AboutData | null>(initialData ?? null);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const storyRef = useRef<HTMLDivElement>(null);
-  const valuesRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
+function getTextFromLexical(content: any): string {
+  if (!content?.root?.children) return "";
+  return content.root.children
+    .map(
+      (node: any) =>
+        node.children?.map((child: any) => child.text || "").join("") || "",
+    )
+    .join("\n");
+}
 
-  useEffect(() => {
-    if (data) return;
-    fetch("/api/globals/about-page?depth=1")
-      .then((r) => r.json())
-      .then((d) => setData(d))
-      .catch(() => {});
-  }, []);
+function HeroSection({ data }: { data: AboutData }) {
+  const heroRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!pluginRegistered) {
@@ -134,7 +132,6 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
       pluginRegistered = true;
     }
     const ctx = gsap.context(() => {
-      // Hero Animation
       const heroTl = gsap.timeline();
       heroTl
         .from(`.${styles.heroTitle}`, {
@@ -155,8 +152,48 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
           },
           "-=0.8",
         );
+    }, heroRef);
+    return () => ctx.revert();
+  }, []);
 
-      // Story Section
+  return (
+    <section ref={heroRef} className={styles.hero}>
+      <div className={styles.heroBackground}>
+        {data.hero.backgroundImage?.url && (
+          <Image
+            src={data.hero.backgroundImage.url}
+            alt="Hero background"
+            fill
+            sizes="100vw"
+            className={styles.heroBackgroundImage}
+            priority
+          />
+        )}
+        <div className={styles.heroOverlay}></div>
+      </div>
+      <div className={styles.heroContent}>
+        <h1 className={styles.heroTitle}>{data.hero.title}</h1>
+        <p className={styles.heroSubtitle}>{data.hero.subtitle}</p>
+      </div>
+      <div className={styles.scrollIndicator}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <polyline points="7 13 12 18 17 13" />
+          <polyline points="7 6 12 11 17 6" />
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+function StorySection({ data }: { data: AboutData }) {
+  const storyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
+    const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: storyRef.current,
         start: "top 80%",
@@ -182,40 +219,48 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
           );
         },
       });
+    }, storyRef);
+    return () => ctx.revert();
+  }, []);
 
-      // Values Cards Stagger
-      ScrollTrigger.create({
-        trigger: valuesRef.current,
-        start: "top 70%",
-        onEnter: () => {
-          gsap.from(`.${styles.valueCard}`, {
-            y: 80,
-            opacity: 0,
-            duration: 0.8,
-            stagger: 0.15,
-            ease: "back.out(1.7)",
-            clearProps: "all",
-          });
-        },
-      });
+  return (
+    <section ref={storyRef} className={styles.storySection}>
+      <div className={styles.container}>
+        <div className={styles.storyGrid}>
+          <div className={styles.storyContent}>
+            <h2 className={styles.sectionTitle}>{data.story.title}</h2>
+            <div className={styles.storyText}>
+              {getTextFromLexical(data.story.content)}
+            </div>
+          </div>
+          {data.story.image?.url && (
+            <div className={styles.storyImage}>
+              <div className={styles.imageWrapper}>
+                <Image
+                  src={data.story.image.url}
+                  alt="Our story"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className={styles.image}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-      // Stats Counter Animation
-      ScrollTrigger.create({
-        trigger: statsRef.current,
-        start: "top 75%",
-        onEnter: () => {
-          gsap.from(`.${styles.statCard}`, {
-            scale: 0.8,
-            opacity: 0,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: "back.out(1.7)",
-            clearProps: "all",
-          });
-        },
-      });
+function MissionVisionSection({ data }: { data: AboutData }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
 
-      // Mission & Vision Parallax (no clearProps en scrub animations)
+  useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
+    const ctx = gsap.context(() => {
       gsap.to(`.${styles.missionCard}`, {
         scrollTrigger: {
           trigger: `.${styles.missionVisionSection}`,
@@ -235,295 +280,295 @@ export default function AboutClient({ data: initialData }: AboutClientProps) {
         },
         y: 50,
       });
-    });
-
+    }, sectionRef);
     return () => ctx.revert();
-  }, [data]);
-
-  // Parse Lexical content to plain text
-  const getTextFromLexical = (content: any): string => {
-    if (!content?.root?.children) return "";
-    return content.root.children
-      .map(
-        (node: any) =>
-          node.children?.map((child: any) => child.text || "").join("") || "",
-      )
-      .join("\n");
-  };
+  }, []);
 
   return (
-    <div className={styles.container}>
-      {!data ? (
-        <div
-          style={{
-            minHeight: "60vh",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <p style={{ color: "#aaa", fontSize: "1.2rem" }}>Cargando...</p>
-        </div>
-      ) : (
-        <>
-          {/* Hero Section */}
-          <section ref={heroRef} className={styles.hero}>
-            <div className={styles.heroBackground}>
-              {data.hero.backgroundImage?.url && (
-                <Image
-                  src={data.hero.backgroundImage.url}
-                  alt="Hero background"
-                  fill
-                  className={styles.heroBackgroundImage}
-                  priority
-                />
-              )}
-              <div className={styles.heroOverlay}></div>
+    <section ref={sectionRef} className={styles.missionVisionSection}>
+      <div className={styles.containerWide}>
+        <div className={styles.missionVisionGrid}>
+          <div className={`${styles.card} ${styles.missionCard}`}>
+            <div className={styles.cardIcon}>
+              {iconMap[data.mission.icon] || iconMap.heart}
             </div>
-            <div className={styles.heroContent}>
-              <h1 className={styles.heroTitle}>{data.hero.title}</h1>
-              <p className={styles.heroSubtitle}>{data.hero.subtitle}</p>
-            </div>
-            <div className={styles.scrollIndicator}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <polyline points="7 13 12 18 17 13" />
-                <polyline points="7 6 12 11 17 6" />
-              </svg>
-            </div>
-          </section>
+            <h3 className={styles.cardTitle}>{data.mission.title}</h3>
+            <p className={styles.cardDescription}>
+              {data.mission.description}
+            </p>
+          </div>
 
-          {/* Story Section */}
-          <section ref={storyRef} className={styles.storySection}>
-            <div className={styles.container}>
-              <div className={styles.storyGrid}>
-                <div className={styles.storyContent}>
-                  <h2 className={styles.sectionTitle}>{data.story.title}</h2>
-                  <div className={styles.storyText}>
-                    {getTextFromLexical(data.story.content)}
-                  </div>
+          <div className={`${styles.card} ${styles.visionCard}`}>
+            <div className={styles.cardIcon}>
+              {iconMap[data.vision.icon] || iconMap.eye}
+            </div>
+            <h3 className={styles.cardTitle}>{data.vision.title}</h3>
+            <p className={styles.cardDescription}>
+              {data.vision.description}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ValuesSection({ data }: { data: AboutData }) {
+  const valuesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: valuesRef.current,
+        start: "top 70%",
+        onEnter: () => {
+          gsap.from(`.${styles.valueCard}`, {
+            y: 80,
+            opacity: 0,
+            duration: 0.8,
+            stagger: 0.15,
+            ease: "back.out(1.7)",
+            clearProps: "all",
+          });
+        },
+      });
+    }, valuesRef);
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <section ref={valuesRef} className={styles.valuesSection}>
+      <div className={styles.containerWide}>
+        <h2 className={styles.sectionTitleCenter}>Nuestros Valores</h2>
+        <div className={styles.valuesGrid}>
+          {data.values.map((value) => (
+            <div key={value.title} className={styles.valueCard}>
+              <div className={styles.valueIcon}>
+                {iconMap[value.icon] || iconMap.shield}
+              </div>
+              <h3 className={styles.valueTitle}>{value.title}</h3>
+              <p className={styles.valueDescription}>
+                {value.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatsSection({ data }: { data: AboutData }) {
+  const statsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: statsRef.current,
+        start: "top 75%",
+        onEnter: () => {
+          gsap.from(`.${styles.statCard}`, {
+            scale: 0.8,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.1,
+            ease: "back.out(1.7)",
+            clearProps: "all",
+          });
+        },
+      });
+    }, statsRef);
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <section ref={statsRef} className={styles.statsSection}>
+      <div className={styles.containerWide}>
+        <div className={styles.statsGrid}>
+          {data.stats.map((stat) => (
+            <div key={stat.label} className={styles.statCard}>
+              <div className={styles.statNumber}>{stat.number}</div>
+              <div className={styles.statLabel}>{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TeamSection({ team }: { team: AboutData["team"] }) {
+  if (!team || team.length === 0) return null;
+
+  return (
+    <section className={styles.teamSection}>
+      <div className={styles.containerWide}>
+        <h2 className={styles.sectionTitleCenter}>Nuestro Equipo</h2>
+        <div className={styles.teamGrid}>
+          {team.map((member) => (
+            <div key={member.name} className={styles.teamCard}>
+              {member.image?.url && (
+                <div className={styles.teamImage}>
+                  <Image
+                    src={member.image.url}
+                    alt={member.name}
+                    fill
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className={styles.image}
+                  />
                 </div>
-                {data.story.image?.url && (
-                  <div className={styles.storyImage}>
-                    <div className={styles.imageWrapper}>
-                      <Image
-                        src={data.story.image.url}
-                        alt="Our story"
-                        fill
-                        className={styles.image}
-                      />
-                    </div>
+              )}
+              <div className={styles.teamInfo}>
+                <h3 className={styles.teamName}>{member.name}</h3>
+                <p className={styles.teamRole}>{member.role}</p>
+                {member.bio && (
+                  <p className={styles.teamBio}>{member.bio}</p>
+                )}
+                {member.social && (
+                  <div className={styles.teamSocial}>
+                    {member.social.instagram && (
+                      <a
+                        href={member.social.instagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.socialLink}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          width="20"
+                          height="20"
+                        >
+                          <rect
+                            x="2"
+                            y="2"
+                            width="20"
+                            height="20"
+                            rx="5"
+                            ry="5"
+                          />
+                          <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                          <line
+                            x1="17.5"
+                            y1="6.5"
+                            x2="17.51"
+                            y2="6.5"
+                          />
+                        </svg>
+                      </a>
+                    )}
+                    {member.social.linkedin && (
+                      <a
+                        href={member.social.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.socialLink}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          width="20"
+                          height="20"
+                        >
+                          <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" />
+                          <circle cx="4" cy="4" r="2" />
+                        </svg>
+                      </a>
+                    )}
+                    {member.social.twitter && (
+                      <a
+                        href={member.social.twitter}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.socialLink}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          width="20"
+                          height="20"
+                        >
+                          <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
+                        </svg>
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
             </div>
-          </section>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-          {/* Mission & Vision */}
-          <section className={styles.missionVisionSection}>
-            <div className={styles.containerWide}>
-              <div className={styles.missionVisionGrid}>
-                <div className={`${styles.card} ${styles.missionCard}`}>
-                  <div className={styles.cardIcon}>
-                    {iconMap[data.mission.icon] || iconMap.heart}
-                  </div>
-                  <h3 className={styles.cardTitle}>{data.mission.title}</h3>
-                  <p className={styles.cardDescription}>
-                    {data.mission.description}
-                  </p>
+function GallerySection({ gallery }: { gallery: AboutData["gallery"] }) {
+  if (!gallery || gallery.length === 0) return null;
+
+  return (
+    <section className={styles.gallerySection}>
+      <div className={styles.containerWide}>
+        <h2 className={styles.sectionTitleCenter}>Galería</h2>
+        <div className={styles.galleryGrid}>
+          {gallery.map((item) => (
+            <div key={item.image.url} className={styles.galleryItem}>
+              <Image
+                src={item.image.url}
+                alt={item.caption || "Gallery image"}
+                fill
+                sizes="(max-width: 768px) 50vw, 33vw"
+                className={styles.galleryImage}
+              />
+              {item.caption && (
+                <div className={styles.galleryCaption}>
+                  {item.caption}
                 </div>
-
-                <div className={`${styles.card} ${styles.visionCard}`}>
-                  <div className={styles.cardIcon}>
-                    {iconMap[data.vision.icon] || iconMap.eye}
-                  </div>
-                  <h3 className={styles.cardTitle}>{data.vision.title}</h3>
-                  <p className={styles.cardDescription}>
-                    {data.vision.description}
-                  </p>
-                </div>
-              </div>
+              )}
             </div>
-          </section>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-          {/* Values */}
-          <section ref={valuesRef} className={styles.valuesSection}>
-            <div className={styles.containerWide}>
-              <h2 className={styles.sectionTitleCenter}>Nuestros Valores</h2>
-              <div className={styles.valuesGrid}>
-                {data.values.map((value, index) => (
-                  <div key={index} className={styles.valueCard}>
-                    <div className={styles.valueIcon}>
-                      {iconMap[value.icon] || iconMap.shield}
-                    </div>
-                    <h3 className={styles.valueTitle}>{value.title}</h3>
-                    <p className={styles.valueDescription}>
-                      {value.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+function CTASection({ data }: { data: AboutData }) {
+  return (
+    <section className={styles.ctaSection}>
+      <div className={styles.ctaContent}>
+        <h2 className={styles.ctaTitle}>{data.cta.title}</h2>
+        <p className={styles.ctaDescription}>{data.cta.description}</p>
+        <Link href={data.cta.buttonLink} className={styles.ctaButton}>
+          {data.cta.buttonText}
+        </Link>
+      </div>
+    </section>
+  );
+}
 
-          {/* Stats */}
-          <section ref={statsRef} className={styles.statsSection}>
-            <div className={styles.containerWide}>
-              <div className={styles.statsGrid}>
-                {data.stats.map((stat, index) => (
-                  <div key={index} className={styles.statCard}>
-                    <div className={styles.statNumber}>{stat.number}</div>
-                    <div className={styles.statLabel}>{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Team Section */}
-          {data.team && data.team.length > 0 && (
-            <section className={styles.teamSection}>
-              <div className={styles.containerWide}>
-                <h2 className={styles.sectionTitleCenter}>Nuestro Equipo</h2>
-                <div className={styles.teamGrid}>
-                  {data.team.map((member, index) => (
-                    <div key={index} className={styles.teamCard}>
-                      {member.image?.url && (
-                        <div className={styles.teamImage}>
-                          <Image
-                            src={member.image.url}
-                            alt={member.name}
-                            fill
-                            className={styles.image}
-                          />
-                        </div>
-                      )}
-                      <div className={styles.teamInfo}>
-                        <h3 className={styles.teamName}>{member.name}</h3>
-                        <p className={styles.teamRole}>{member.role}</p>
-                        {member.bio && (
-                          <p className={styles.teamBio}>{member.bio}</p>
-                        )}
-                        {member.social && (
-                          <div className={styles.teamSocial}>
-                            {member.social.instagram && (
-                              <a
-                                href={member.social.instagram}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.socialLink}
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="currentColor"
-                                  width="20"
-                                  height="20"
-                                >
-                                  <rect
-                                    x="2"
-                                    y="2"
-                                    width="20"
-                                    height="20"
-                                    rx="5"
-                                    ry="5"
-                                  />
-                                  <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
-                                  <line
-                                    x1="17.5"
-                                    y1="6.5"
-                                    x2="17.51"
-                                    y2="6.5"
-                                  />
-                                </svg>
-                              </a>
-                            )}
-                            {member.social.linkedin && (
-                              <a
-                                href={member.social.linkedin}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.socialLink}
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="currentColor"
-                                  width="20"
-                                  height="20"
-                                >
-                                  <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" />
-                                  <circle cx="4" cy="4" r="2" />
-                                </svg>
-                              </a>
-                            )}
-                            {member.social.twitter && (
-                              <a
-                                href={member.social.twitter}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.socialLink}
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="currentColor"
-                                  width="20"
-                                  height="20"
-                                >
-                                  <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
-                                </svg>
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Gallery */}
-          {data.gallery && data.gallery.length > 0 && (
-            <section className={styles.gallerySection}>
-              <div className={styles.containerWide}>
-                <h2 className={styles.sectionTitleCenter}>Galería</h2>
-                <div className={styles.galleryGrid}>
-                  {data.gallery.map((item, index) => (
-                    <div key={index} className={styles.galleryItem}>
-                      <Image
-                        src={item.image.url}
-                        alt={item.caption || `Gallery image ${index + 1}`}
-                        fill
-                        className={styles.galleryImage}
-                      />
-                      {item.caption && (
-                        <div className={styles.galleryCaption}>
-                          {item.caption}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* CTA Section */}
-          <section className={styles.ctaSection}>
-            <div className={styles.ctaContent}>
-              <h2 className={styles.ctaTitle}>{data.cta.title}</h2>
-              <p className={styles.ctaDescription}>{data.cta.description}</p>
-              <Link href={data.cta.buttonLink} className={styles.ctaButton}>
-                {data.cta.buttonText}
-              </Link>
-            </div>
-          </section>
-
-          {/* Animated Background Orbs */}
-          <div className={styles.orb1}></div>
-          <div className={styles.orb2}></div>
-          <div className={styles.orb3}></div>
-        </>
-      )}
+export default function AboutClient({ data }: AboutClientProps) {
+  return (
+    <div className={styles.container}>
+      <HeroSection data={data} />
+      <StorySection data={data} />
+      <MissionVisionSection data={data} />
+      <ValuesSection data={data} />
+      <StatsSection data={data} />
+      <TeamSection team={data.team} />
+      <GallerySection gallery={data.gallery} />
+      <CTASection data={data} />
+      <div className={styles.orb1}></div>
+      <div className={styles.orb2}></div>
+      <div className={styles.orb3}></div>
     </div>
   );
 }

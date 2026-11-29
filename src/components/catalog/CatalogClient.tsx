@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
@@ -20,10 +20,7 @@ export default function CatalogClient({
   initialProducts,
   initialCategories,
 }: CatalogClientProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [products] = useState<Product[]>(initialProducts);
-  const [categories] = useState<Category[]>(initialCategories);
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get("category") || "all",
   );
@@ -31,14 +28,45 @@ export default function CatalogClient({
     searchParams.get("search") || "",
   );
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "newest");
-  const [filteredProducts, setFilteredProducts] =
-    useState<Product[]>(initialProducts);
+
+  const products = initialProducts;
+  const categories = initialCategories;
+
+  const filteredProducts = useMemo(() => {
+    let filtered = [...products];
+
+    if (selectedCategory && selectedCategory !== "all") {
+      filtered = filtered.filter(
+        (p) =>
+          p.category &&
+          (p.category as unknown as { slug: string }).slug === selectedCategory,
+      );
+    }
+
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (p) =>
+          p.title.toLowerCase().includes(query) ||
+          (p.team && p.team.toLowerCase().includes(query)),
+      );
+    }
+
+    if (sortBy === "price-asc") {
+      filtered.sort((a, b) => a.price - b.price);
+    } else if (sortBy === "price-desc") {
+      filtered.sort((a, b) => b.price - a.price);
+    } else if (sortBy === "name") {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    return filtered;
+  }, [selectedCategory, searchQuery, sortBy, products]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
-  // GSAP Animations
   useEffect(() => {
     if (!pluginRegistered) {
       gsap.registerPlugin(ScrollTrigger);
@@ -88,7 +116,6 @@ export default function CatalogClient({
     return () => ctx.revert();
   }, [filteredProducts]);
 
-  // Update URL when filters change
   useEffect(() => {
     const params = new URLSearchParams();
     if (selectedCategory && selectedCategory !== "all")
@@ -97,42 +124,9 @@ export default function CatalogClient({
     if (sortBy && sortBy !== "newest") params.set("sort", sortBy);
 
     const queryString = params.toString();
-    router.push(`/productos${queryString ? `?${queryString}` : ""}`, {
-      scroll: false,
-    });
-  }, [selectedCategory, searchQuery, sortBy, router]);
-
-  // Filter products client-side for instant feedback
-  useEffect(() => {
-    let filtered = [...products];
-
-    if (selectedCategory && selectedCategory !== "all") {
-      filtered = filtered.filter(
-        (p) =>
-          p.category &&
-          (p.category as unknown as { slug: string }).slug === selectedCategory,
-      );
-    }
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (p) =>
-          p.title.toLowerCase().includes(query) ||
-          (p.team && p.team.toLowerCase().includes(query)),
-      );
-    }
-
-    if (sortBy === "price-asc") {
-      filtered.sort((a, b) => a.price - b.price);
-    } else if (sortBy === "price-desc") {
-      filtered.sort((a, b) => b.price - a.price);
-    } else if (sortBy === "name") {
-      filtered.sort((a, b) => a.title.localeCompare(b.title));
-    }
-
-    setFilteredProducts(filtered);
-  }, [selectedCategory, searchQuery, sortBy, products]);
+    const url = `/productos${queryString ? `?${queryString}` : ""}`;
+    window.history.replaceState(null, "", url);
+  }, [selectedCategory, searchQuery, sortBy]);
 
   const getImageUrl = (product: Product) => {
     if (
@@ -152,7 +146,6 @@ export default function CatalogClient({
       <div className={styles.backgroundOrb2}></div>
       <div className={styles.backgroundOrb3}></div>
 
-      {/* Filters Bar */}
       <div className={styles.filtersBar}>
         <div className={styles.searchWrapper}>
           <input
@@ -231,6 +224,7 @@ export default function CatalogClient({
                       src={imageUrl}
                       alt={product.title}
                       fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className={styles.productImage}
                     />
                   ) : (
@@ -289,11 +283,11 @@ export default function CatalogClient({
                   <h3 className={styles.productName}>{product.title}</h3>
                   <div className={styles.priceWrapper}>
                     {product.compareAtPrice &&
-                      product.compareAtPrice > product.price && (
-                        <span className={styles.comparePrice}>
-                          ${product.compareAtPrice.toFixed(2)}
-                        </span>
-                      )}
+                    product.compareAtPrice > product.price && (
+                      <span className={styles.comparePrice}>
+                        ${product.compareAtPrice.toFixed(2)}
+                      </span>
+                    )}
                     <span className={styles.price}>
                       ${product.price.toFixed(2)}
                     </span>

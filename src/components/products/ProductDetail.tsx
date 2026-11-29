@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useReducer } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import type { Product } from "@/payload-types";
 import { useCart } from "@/src/hooks/useCart";
 import playersData from "@/src/data/players.json";
@@ -16,81 +15,60 @@ interface ProductDetailProps {
   product: Product;
 }
 
-export default function ProductDetail({ product }: ProductDetailProps) {
-  const [selectedSize, setSelectedSize] = useState<string>("");
-  const [quantity, setQuantity] = useState(1);
+type PersonalizationAction =
+  | { type: "TOGGLE_ENABLED"; payload: boolean }
+  | { type: "SET_TYPE"; payload: "standard" | "official" }
+  | { type: "SET_NAME"; payload: string }
+  | { type: "SET_NUMBER"; payload: string }
+  | { type: "SET_PLAYER"; payload: { name: string; number: string } };
+
+interface PersonalizationState {
+  enabled: boolean;
+  type: "standard" | "official";
+  name: string;
+  number: string;
+}
+
+const initialPersonalization: PersonalizationState = {
+  enabled: false,
+  type: "standard",
+  name: "",
+  number: "",
+};
+
+function personalizationReducer(
+  state: PersonalizationState,
+  action: PersonalizationAction,
+): PersonalizationState {
+  switch (action.type) {
+    case "TOGGLE_ENABLED":
+      return { ...state, enabled: action.payload };
+    case "SET_TYPE":
+      return { ...state, type: action.payload, name: "", number: "" };
+    case "SET_NAME":
+      return { ...state, name: action.payload };
+    case "SET_NUMBER":
+      return { ...state, number: action.payload };
+    case "SET_PLAYER":
+      return {
+        ...state,
+        name: action.payload.name,
+        number: action.payload.number,
+      };
+    default:
+      return state;
+  }
+}
+
+function ImageGallery({
+  images,
+  productTitle,
+}: {
+  images: any[];
+  productTitle: string;
+}) {
   const [selectedImage, setSelectedImage] = useState(0);
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [personalization, setPersonalization] = useState({
-    enabled: false,
-    type: "standard" as "standard" | "official",
-    name: "",
-    number: "",
-  });
-  const [showPlayerList, setShowPlayerList] = useState(false);
-  const [playerSearchInput, setPlayerSearchInput] = useState("");
-  const { addItem } = useCart();
-  const router = useRouter();
-
   const imageRef = useRef<HTMLDivElement>(null);
-  const infoRef = useRef<HTMLDivElement>(null);
-  const priceRef = useRef<HTMLDivElement>(null);
-  const descriptionRef = useRef<HTMLDivElement>(null);
-
-  // Procesar imágenes correctamente
-  const images =
-    product.images && Array.isArray(product.images)
-      ? product.images
-          .map((item) => {
-            if (typeof item === "object" && "image" in item) {
-              return typeof item.image === "object" ? item.image : null;
-            }
-            return null;
-          })
-          .filter(Boolean)
-      : [];
-
-  // Procesar tallas correctamente
-  const sizes =
-    product.sizes && Array.isArray(product.sizes)
-      ? product.sizes
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .map((item: any) =>
-            typeof item === "object" && "size" in item ? item.size : null,
-          )
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .filter((size: any): size is string => typeof size === "string")
-      : [];
-
-  // Extraer texto de la descripción richText de Payload
-  const getDescriptionText = (): string => {
-    if (!product.description || typeof product.description !== "object") {
-      return "Jersey de fútbol restaurado profesionalmente. Cada pieza ha sido cuidadosamente tratada para mantener su autenticidad mientras se mejora su condición.";
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const desc: any = product.description;
-    if (desc.root && desc.root.children && Array.isArray(desc.root.children)) {
-      return (
-        desc.root.children
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .map((child: any) => {
-            if (child.children && Array.isArray(child.children)) {
-              return (
-                child.children
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  .map((textNode: any) => textNode.text || "")
-                  .join("")
-              );
-            }
-            return "";
-          })
-          .join("\n")
-      );
-    }
-
-    return "Jersey de fútbol restaurado profesionalmente. Cada pieza ha sido cuidadosamente tratada para mantener su autenticidad mientras se mejora su condición.";
-  };
 
   useEffect(() => {
     if (!pluginRegistered) {
@@ -98,7 +76,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
       pluginRegistered = true;
     }
     const ctx = gsap.context(() => {
-      // Animacion de entrada de la imagen
       gsap.from(imageRef.current, {
         opacity: 0,
         scale: 0.95,
@@ -106,8 +83,414 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         ease: "power3.out",
         clearProps: "all",
       });
+    }, imageRef);
+    return () => ctx.revert();
+  }, []);
 
-      // Animación de entrada de la info
+  return (
+    <div className={styles.imageSection} ref={imageRef}>
+      <div className={styles.mainImage}>
+        {images[selectedImage] && (
+          <Image
+            src={
+              typeof images[selectedImage].url === "string"
+                ? images[selectedImage].url!
+                : ""
+            }
+            alt={productTitle}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className={styles.image}
+            priority
+          />
+        )}
+        <div className={styles.imageGlow}></div>
+      </div>
+
+      {images.length > 1 && (
+        <div className={styles.thumbnails}>
+          {images.map((img, index) => (
+            <button
+              key={`${img.url}-${index}`}
+              className={`${styles.thumbnail} ${selectedImage === index ? styles.activeThumbnail : ""}`}
+              onClick={() => setSelectedImage(index)}
+            >
+              {img && (
+                <Image
+                  src={typeof img.url === "string" ? img.url : ""}
+                  alt={`${productTitle} - imagen ${index + 1}`}
+                  fill
+                  sizes="80px"
+                  className={styles.thumbnailImage}
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PersonalizationSection({
+  product,
+  personalization,
+  dispatch,
+  playerSearchInput,
+  setPlayerSearchInput,
+  showPlayerList,
+  setShowPlayerList,
+}: {
+  product: Product;
+  personalization: PersonalizationState;
+  dispatch: React.Dispatch<PersonalizationAction>;
+  playerSearchInput: string;
+  setPlayerSearchInput: (v: string) => void;
+  showPlayerList: boolean;
+  setShowPlayerList: (v: boolean) => void;
+}) {
+  return (
+    <div className={styles.personalizationSection}>
+      <div className={styles.personalizationHeader}>
+        <label htmlFor="personalization-toggle" className={styles.selectorLabel}>
+          Personalización
+          {personalization.enabled && (
+            <span className={styles.personalizationPrice}>
+              +${" "}
+              {(personalization.type === "standard"
+                ? product.personalizationStandardPrice || 0
+                : product.personalizationOfficialPrice || 0
+              ).toLocaleString()}
+            </span>
+          )}
+        </label>
+        <label htmlFor="personalization-toggle" className={styles.checkboxLabel}>
+          <input
+            id="personalization-toggle"
+            type="checkbox"
+            checked={personalization.enabled}
+            onChange={(e) =>
+              dispatch({ type: "TOGGLE_ENABLED", payload: e.target.checked })
+            }
+            className={styles.checkbox}
+          />
+          <span>Añadir personalización</span>
+        </label>
+      </div>
+
+      {personalization.enabled && (
+        <div className={styles.personalizationFields}>
+          <div className={styles.typeSelector}>
+            <label htmlFor="personalization-type" className={styles.selectorLabel}>
+              Tipo de Personalización
+            </label>
+            <div id="personalization-type" className={styles.typeButtons}>
+              <button
+                type="button"
+                className={`${styles.typeButton} ${personalization.type === "standard" ? styles.selectedType : ""}`}
+                onClick={() =>
+                  dispatch({ type: "SET_TYPE", payload: "standard" })
+                }
+              >
+                <div className={styles.typeButtonContent}>
+                  <span className={styles.typeButtonLabel}>Estándar</span>
+                  <span className={styles.typeButtonPrice}>
+                    +${" "}
+                    {(product.personalizationStandardPrice || 0).toLocaleString()}
+                  </span>
+                </div>
+                <span className={styles.typeButtonDesc}>
+                  Nombre y número personalizado
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.typeButton} ${personalization.type === "official" ? styles.selectedType : ""}`}
+                onClick={() =>
+                  dispatch({ type: "SET_TYPE", payload: "official" })
+                }
+              >
+                <div className={styles.typeButtonContent}>
+                  <span className={styles.typeButtonLabel}>Oficial</span>
+                  <span className={styles.typeButtonPrice}>
+                    +${" "}
+                    {(product.personalizationOfficialPrice || 0).toLocaleString()}
+                  </span>
+                </div>
+                <span className={styles.typeButtonDesc}>
+                  Jugador real (ej: Messi 10)
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {personalization.type === "official" && (
+            <OfficialPlayerPicker
+              dispatch={dispatch}
+              playerSearchInput={playerSearchInput}
+              setPlayerSearchInput={setPlayerSearchInput}
+              showPlayerList={showPlayerList}
+              setShowPlayerList={setShowPlayerList}
+            />
+          )}
+
+          {personalization.type === "standard" && (
+            <StandardPlayerFields
+              personalization={personalization}
+              dispatch={dispatch}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OfficialPlayerPicker({
+  dispatch,
+  playerSearchInput,
+  setPlayerSearchInput,
+  showPlayerList,
+  setShowPlayerList,
+}: {
+  dispatch: React.Dispatch<PersonalizationAction>;
+  playerSearchInput: string;
+  setPlayerSearchInput: (v: string) => void;
+  showPlayerList: boolean;
+  setShowPlayerList: (v: boolean) => void;
+}) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowPlayerList(false);
+      }
+    };
+    if (showPlayerList) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [showPlayerList, setShowPlayerList]);
+
+  return (
+    <>
+      <p className={styles.personalizationHint}>
+        Escribe o selecciona un jugador oficial
+      </p>
+      <div className={styles.inputGroup}>
+        <label htmlFor="officialPlayer" className={styles.inputLabel}>
+          Jugador
+        </label>
+        <div className={styles.autocompleteWrapper} ref={wrapperRef}>
+          <input
+            id="officialPlayer"
+            type="text"
+            value={playerSearchInput}
+            onChange={(e) => {
+              setPlayerSearchInput(e.target.value.toUpperCase());
+              setShowPlayerList(true);
+            }}
+            onFocus={() => setShowPlayerList(true)}
+            placeholder="Escribe para buscar (ej: MESSI)"
+            className={styles.input}
+          />
+          {showPlayerList && (
+            <ul role="listbox" className={styles.autocompleteList}>
+              {playersData
+                .filter(
+                  (player) =>
+                    playerSearchInput === "" ||
+                    player.name.includes(playerSearchInput),
+                )
+                .slice(0, 10)
+                .map((player) => (
+                  <li
+                    key={`${player.name}-${player.number}`}
+                    role="option"
+                    aria-selected={false}
+                    className={styles.autocompleteItem}
+                    onClick={() => {
+                      dispatch({
+                        type: "SET_PLAYER",
+                        payload: { name: player.name, number: player.number },
+                      });
+                      setPlayerSearchInput(
+                        `${player.name} - #${player.number}`,
+                      );
+                      setShowPlayerList(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        dispatch({
+                          type: "SET_PLAYER",
+                          payload: { name: player.name, number: player.number },
+                        });
+                        setPlayerSearchInput(
+                          `${player.name} - #${player.number}`,
+                        );
+                        setShowPlayerList(false);
+                      }
+                    }}
+                    tabIndex={0}
+                  >
+                    {player.name} - #{player.number}
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function StandardPlayerFields({
+  personalization,
+  dispatch,
+}: {
+  personalization: PersonalizationState;
+  dispatch: React.Dispatch<PersonalizationAction>;
+}) {
+  return (
+    <>
+      <p className={styles.personalizationHint}>
+        Escribe el nombre y número que deseas
+      </p>
+      <div className={styles.inputGroup}>
+        <label htmlFor="playerName" className={styles.inputLabel}>
+          Nombre del jugador
+        </label>
+        <input
+          id="playerName"
+          type="text"
+          value={personalization.name}
+          onChange={(e) =>
+            dispatch({ type: "SET_NAME", payload: e.target.value.toUpperCase() })
+          }
+          placeholder="Ej: TU NOMBRE"
+          className={styles.input}
+          maxLength={20}
+        />
+      </div>
+      <div className={styles.inputGroup}>
+        <label htmlFor="playerNumber" className={styles.inputLabel}>
+          Número
+        </label>
+        <input
+          id="playerNumber"
+          type="text"
+          value={personalization.number}
+          onChange={(e) => {
+            const value = e.target.value.replace(/[^0-9]/g, "");
+            if (value.length <= 2) {
+              dispatch({ type: "SET_NUMBER", payload: value });
+            }
+          }}
+          placeholder="Ej: 10"
+          className={styles.input}
+          maxLength={2}
+        />
+      </div>
+    </>
+  );
+}
+
+function QuantitySelector({ quantity, setQuantity }: { quantity: number; setQuantity: React.Dispatch<React.SetStateAction<number>> }) {
+  return (
+    <div className={styles.quantitySection}>
+      <label htmlFor="quantity-control" className={styles.selectorLabel}>
+        Cantidad
+      </label>
+      <div id="quantity-control" className={styles.quantityControl}>
+        <button
+          className={styles.quantityButton}
+          onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
+        >
+          −
+        </button>
+        <span className={styles.quantity}>{quantity}</span>
+        <button
+          className={styles.quantityButton}
+          onClick={() => setQuantity((prev) => prev + 1)}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function getDescriptionText(product: Product): string {
+  if (!product.description || typeof product.description !== "object") {
+    return "Jersey de fútbol restaurado profesionalmente. Cada pieza ha sido cuidadosamente tratada para mantener su autenticidad mientras se mejora su condición.";
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const desc: any = product.description;
+  if (desc.root && desc.root.children && Array.isArray(desc.root.children)) {
+    return desc.root.children
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((child: any) => {
+        if (child.children && Array.isArray(child.children)) {
+          return child.children
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .map((textNode: any) => textNode.text || "")
+            .join("");
+        }
+        return "";
+      })
+      .join("\n");
+  }
+
+  return "Jersey de fútbol restaurado profesionalmente. Cada pieza ha sido cuidadosamente tratada para mantener su autenticidad mientras se mejora su condición.";
+}
+
+export default function ProductDetail({ product }: ProductDetailProps) {
+  const [selectedSize, setSelectedSize] = useState<string>("");
+  const [quantity, setQuantity] = useState(1);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [personalization, dispatch] = useReducer(
+    personalizationReducer,
+    initialPersonalization,
+  );
+  const [showPlayerList, setShowPlayerList] = useState(false);
+  const [playerSearchInput, setPlayerSearchInput] = useState("");
+  const { addItem } = useCart();
+
+  const infoRef = useRef<HTMLDivElement>(null);
+  const priceRef = useRef<HTMLDivElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+
+  const images =
+    product.images && Array.isArray(product.images)
+      ? product.images.flatMap((item) => {
+          if (typeof item === "object" && "image" in item) {
+            return typeof item.image === "object" && item.image !== null
+              ? [item.image]
+              : [];
+          }
+          return [];
+        })
+      : [];
+
+  const sizes =
+    product.sizes && Array.isArray(product.sizes)
+      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        product.sizes.flatMap((item: any) =>
+          typeof item === "object" && "size" in item && typeof item.size === "string"
+            ? [item.size]
+            : [],
+        )
+      : [];
+
+  useEffect(() => {
+    if (!pluginRegistered) {
+      gsap.registerPlugin(ScrollTrigger);
+      pluginRegistered = true;
+    }
+    const ctx = gsap.context(() => {
       gsap.from(infoRef.current, {
         opacity: 0,
         x: 50,
@@ -117,7 +500,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         clearProps: "all",
       });
 
-      // Animación del precio
       gsap.from(priceRef.current, {
         scale: 0.8,
         opacity: 0,
@@ -127,7 +509,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         clearProps: "all",
       });
 
-      // Animación de la descripción
       gsap.from(descriptionRef.current, {
         opacity: 0,
         y: 30,
@@ -141,26 +522,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     return () => ctx.revert();
   }, []);
 
-  // Cerrar autocomplete al hacer clic fuera
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest(`.${styles.autocompleteWrapper}`)) {
-        setShowPlayerList(false);
-      }
-    };
-
-    if (showPlayerList) {
-      document.addEventListener("click", handleClickOutside);
-      return () => document.removeEventListener("click", handleClickOutside);
-    }
-  }, [showPlayerList]);
-
   const handleAddToCart = async () => {
-    // Get first image URL
     const imageUrl = images[0]?.url || "/api/media/file/front.jpeg";
 
-    // Objeto de personalización si está habilitada
     let personalizationData = undefined;
 
     if (
@@ -197,11 +561,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
       quantity,
     );
 
-    // Show success message
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 3000);
 
-    // Animate success
     if (infoRef.current) {
       gsap.to(infoRef.current, {
         scale: 1.02,
@@ -216,48 +578,8 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   return (
     <div className={styles.container}>
       <div className={styles.productGrid}>
-        {/* Galería de imágenes */}
-        <div className={styles.imageSection} ref={imageRef}>
-          <div className={styles.mainImage}>
-            {images[selectedImage] && (
-              <Image
-                src={
-                  typeof images[selectedImage].url === "string"
-                    ? images[selectedImage].url!
-                    : ""
-                }
-                alt={product.title}
-                fill
-                className={styles.image}
-                priority
-              />
-            )}
-            <div className={styles.imageGlow}></div>
-          </div>
+        <ImageGallery images={images} productTitle={product.title} />
 
-          {images.length > 1 && (
-            <div className={styles.thumbnails}>
-              {images.map((img, index) => (
-                <button
-                  key={index}
-                  className={`${styles.thumbnail} ${selectedImage === index ? styles.activeThumbnail : ""}`}
-                  onClick={() => setSelectedImage(index)}
-                >
-                  {img && (
-                    <Image
-                      src={typeof img.url === "string" ? img.url : ""}
-                      alt={`${product.title} - imagen ${index + 1}`}
-                      fill
-                      className={styles.thumbnailImage}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Información del producto */}
         <div className={styles.infoSection} ref={infoRef}>
           <div className={styles.header}>
             <div className={styles.breadcrumb}>
@@ -290,18 +612,19 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               ${product.price?.toLocaleString()}
             </div>
             {product.compareAtPrice &&
-              product.compareAtPrice > product.price && (
-                <div className={styles.comparePrice}>
-                  ${product.compareAtPrice.toLocaleString()}
-                </div>
-              )}
+            product.compareAtPrice > product.price && (
+              <div className={styles.comparePrice}>
+                ${product.compareAtPrice.toLocaleString()}
+              </div>
+            )}
           </div>
 
-          {/* Selector de talla */}
           {sizes.length > 0 && (
             <div className={styles.sizeSelector}>
-              <label className={styles.selectorLabel}>Talla</label>
-              <div className={styles.sizes}>
+              <label htmlFor="size-buttons" className={styles.selectorLabel}>
+                Talla
+              </label>
+              <div id="size-buttons" className={styles.sizes}>
                 {sizes.map((size: string) => (
                   <button
                     key={size}
@@ -314,255 +637,27 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </div>
             </div>
           )}
-          {/* Personalización */}
+
           {product.allowsPersonalization && (
-            <div className={styles.personalizationSection}>
-              <div className={styles.personalizationHeader}>
-                <label className={styles.selectorLabel}>
-                  Personalización
-                  {personalization.enabled && (
-                    <span className={styles.personalizationPrice}>
-                      +$
-                      {(personalization.type === "standard"
-                        ? product.personalizationStandardPrice || 0
-                        : product.personalizationOfficialPrice || 0
-                      ).toLocaleString()}
-                    </span>
-                  )}
-                </label>
-                <label className={styles.checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={personalization.enabled}
-                    onChange={(e) =>
-                      setPersonalization({
-                        ...personalization,
-                        enabled: e.target.checked,
-                      })
-                    }
-                    className={styles.checkbox}
-                  />
-                  <span>Añadir personalización</span>
-                </label>
-              </div>
-
-              {personalization.enabled && (
-                <div className={styles.personalizationFields}>
-                  {/* Selector de tipo - SIEMPRE visible */}
-                  <div className={styles.typeSelector}>
-                    <label className={styles.selectorLabel}>
-                      Tipo de Personalización
-                    </label>
-                    <div className={styles.typeButtons}>
-                      <button
-                        type="button"
-                        className={`${styles.typeButton} ${personalization.type === "standard" ? styles.selectedType : ""}`}
-                        onClick={() => {
-                          setPersonalization({
-                            ...personalization,
-                            type: "standard",
-                            name: "",
-                            number: "",
-                          });
-                        }}
-                      >
-                        <div className={styles.typeButtonContent}>
-                          <span className={styles.typeButtonLabel}>
-                            Estándar
-                          </span>
-                          <span className={styles.typeButtonPrice}>
-                            +$
-                            {(
-                              product.personalizationStandardPrice || 0
-                            ).toLocaleString()}
-                          </span>
-                        </div>
-                        <span className={styles.typeButtonDesc}>
-                          Nombre y número personalizado
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`${styles.typeButton} ${personalization.type === "official" ? styles.selectedType : ""}`}
-                        onClick={() =>
-                          setPersonalization({
-                            ...personalization,
-                            type: "official",
-                            name: "",
-                            number: "",
-                          })
-                        }
-                      >
-                        <div className={styles.typeButtonContent}>
-                          <span className={styles.typeButtonLabel}>
-                            Oficial
-                          </span>
-                          <span className={styles.typeButtonPrice}>
-                            +$
-                            {(
-                              product.personalizationOfficialPrice || 0
-                            ).toLocaleString()}
-                          </span>
-                        </div>
-                        <span className={styles.typeButtonDesc}>
-                          Jugador real (ej: Messi 10)
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Personalización OFICIAL - Select de jugadores */}
-                  {personalization.type === "official" && (
-                    <>
-                      <p className={styles.personalizationHint}>
-                        Escribe o selecciona un jugador oficial
-                      </p>
-
-                      <div className={styles.inputGroup}>
-                        <label
-                          htmlFor="officialPlayer"
-                          className={styles.inputLabel}
-                        >
-                          Jugador
-                        </label>
-                        <div className={styles.autocompleteWrapper}>
-                          <input
-                            id="officialPlayer"
-                            type="text"
-                            value={playerSearchInput}
-                            onChange={(e) => {
-                              setPlayerSearchInput(
-                                e.target.value.toUpperCase(),
-                              );
-                              setShowPlayerList(true);
-                            }}
-                            onFocus={() => setShowPlayerList(true)}
-                            placeholder="Escribe para buscar (ej: MESSI)"
-                            className={styles.input}
-                          />
-                          {showPlayerList && (
-                            <div className={styles.autocompleteList}>
-                              {playersData
-                                .filter(
-                                  (player) =>
-                                    playerSearchInput === "" ||
-                                    player.name.includes(playerSearchInput),
-                                )
-                                .slice(0, 10)
-                                .map((player) => (
-                                  <div
-                                    key={`${player.name}-${player.number}`}
-                                    className={styles.autocompleteItem}
-                                    onClick={() => {
-                                      setPersonalization({
-                                        ...personalization,
-                                        name: player.name,
-                                        number: player.number,
-                                      });
-                                      setPlayerSearchInput(
-                                        `${player.name} - #${player.number}`,
-                                      );
-                                      setShowPlayerList(false);
-                                    }}
-                                  >
-                                    {player.name} - #{player.number}
-                                  </div>
-                                ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Personalización ESTÁNDAR - Input libre */}
-                  {personalization.type === "standard" && (
-                    <>
-                      <p className={styles.personalizationHint}>
-                        Escribe el nombre y número que deseas
-                      </p>
-
-                      <div className={styles.inputGroup}>
-                        <label
-                          htmlFor="playerName"
-                          className={styles.inputLabel}
-                        >
-                          Nombre del jugador
-                        </label>
-                        <input
-                          id="playerName"
-                          type="text"
-                          value={personalization.name}
-                          onChange={(e) =>
-                            setPersonalization({
-                              ...personalization,
-                              name: e.target.value.toUpperCase(),
-                            })
-                          }
-                          placeholder="Ej: TU NOMBRE"
-                          className={styles.input}
-                          maxLength={20}
-                        />
-                      </div>
-
-                      <div className={styles.inputGroup}>
-                        <label
-                          htmlFor="playerNumber"
-                          className={styles.inputLabel}
-                        >
-                          Número
-                        </label>
-                        <input
-                          id="playerNumber"
-                          type="text"
-                          value={personalization.number}
-                          onChange={(e) => {
-                            // Solo permitir números
-                            const value = e.target.value.replace(/[^0-9]/g, "");
-                            if (value.length <= 2) {
-                              setPersonalization({
-                                ...personalization,
-                                number: value,
-                              });
-                            }
-                          }}
-                          placeholder="Ej: 10"
-                          className={styles.input}
-                          maxLength={2}
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+            <PersonalizationSection
+              product={product}
+              personalization={personalization}
+              dispatch={dispatch}
+              playerSearchInput={playerSearchInput}
+              setPlayerSearchInput={setPlayerSearchInput}
+              showPlayerList={showPlayerList}
+              setShowPlayerList={setShowPlayerList}
+            />
           )}
-          {/* Cantidad */}
-          <div className={styles.quantitySection}>
-            <label className={styles.selectorLabel}>Cantidad</label>
-            <div className={styles.quantityControl}>
-              <button
-                className={styles.quantityButton}
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              >
-                −
-              </button>
-              <span className={styles.quantity}>{quantity}</span>
-              <button
-                className={styles.quantityButton}
-                onClick={() => setQuantity(quantity + 1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
+
+          <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+
           {showSuccess && (
             <div className={styles.successMessage}>
               ✓ Producto agregado al carrito
             </div>
           )}
 
-          {/* Botón de compra */}
           <button
             className={styles.addToCartButton}
             onClick={handleAddToCart}
@@ -580,7 +675,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             Agregar al Carrito
           </button>
 
-          {/* Características */}
           <div className={styles.features}>
             <div className={styles.feature}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -620,17 +714,15 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             </div>
           </div>
 
-          {/* Descripción */}
           <div className={styles.description} ref={descriptionRef}>
             <h3 className={styles.descriptionTitle}>Descripción</h3>
             <div className={styles.descriptionContent}>
-              {getDescriptionText()}
+              {getDescriptionText(product)}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Background decorativo */}
       <div className={styles.backgroundDecor}>
         <div className={styles.decorOrb1}></div>
         <div className={styles.decorOrb2}></div>

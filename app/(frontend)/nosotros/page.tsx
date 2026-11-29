@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { getPayload } from "payload";
 import config from "@payload-config";
-import AboutClient from "@/src/components/about/AboutClient";
+import AboutClient, { type AboutData } from "@/src/components/about/AboutClient";
 
 export const metadata: Metadata = {
   title: "Nosotros - MR.V",
@@ -15,11 +15,5 @@ export default async function AboutPage() {
     slug: "about-page",
   });
 
-  return (
-    <AboutClient
-      data={
-        data as unknown as React.ComponentProps<typeof AboutClient>["data"]
-      }
-    />
-  );
+  return <AboutClient data={data as unknown as AboutData} />;
 }

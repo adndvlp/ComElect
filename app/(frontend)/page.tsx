@@ -1,7 +1,13 @@
 import { getPayload } from "payload";
 import config from "@payload-config";
 import Hero from "@/src/components/Hero";
-import ProductShowcaseClient from "@/src/components/ProductShowcaseClient";
+import ProductShowcase from "@/src/components/ProductShowcaseClient";
+
+export const metadata = {
+  title: "MR.V - Jerseys de Fútbol Premium",
+  description:
+    "La mejor selección de jerseys de fútbol auténticos y restaurados. Calidad premium, autenticidad garantizada.",
+};
 
 export default async function Home() {
   const payload = await getPayload({ config });
@@ -21,7 +27,7 @@ export default async function Home() {
   return (
     <>
       <Hero />
-      <ProductShowcaseClient products={products} />
+      <ProductShowcase products={products} />
     </>
   );
 }
