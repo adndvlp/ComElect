@@ -12,6 +12,7 @@
     "build": "payload generate:importmap && next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "payload": "payload",
     "generate:types": "payload generate:types",
     "migrate:create": "payload migrate:create",
@@ -19,6 +20,7 @@
     "stripe:webhooks": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",
     "sync:stripe": "tsx scripts/sync-stripe-products.ts",
     "test": "vitest run",
+    "test:ci": "node --test scripts/ci/*.test.mjs && vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {

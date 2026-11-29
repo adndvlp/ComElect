@@ -1,0 +1,97 @@
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.22.3"
+
+jobs:
+  select:
+    name: Select commits marked [deploy]
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    outputs:
+      commits: ${{ steps.commits.outputs.shas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - id: commits
+        run: |
+          shas=$(node scripts/ci/select-deploy-commits.mjs)
+          printf 'shas=%s\n' "$shas" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests (${{ matrix.sha }})
+    needs: select
+    if: ${{ needs.select.outputs.commits != '[]' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sha: ${{ fromJSON(needs.select.outputs.commits) }}
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: comelect_ci
+          POSTGRES_PASSWORD: comelect-ci-local
+          POSTGRES_DB: comelect_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U comelect_ci -d comelect_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Run tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-results"
+          npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
+      - run: npm run typecheck
+      - name: Lint CI scripts
+        run: npm run lint -- scripts/ci
+      - name: Build against a clean test database
+        env:
+          DATABASE_URI: postgresql://comelect_ci:comelect-ci-local@127.0.0.1:${{ job.services.postgres.ports[5432] }}/comelect_ci
+          PAYLOAD_SECRET: comelect-ci-only-demo-secret
+          STRIPE_SECRET_KEY: sk_test_comelect_ci_fixture
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_comelect_ci_fixture
+          R2_ENDPOINT: http://127.0.0.1:9000
+          R2_BUCKET: comelect-ci
+          R2_ACCESS_KEY_ID: comelect-ci
+          R2_SECRET_ACCESS_KEY: comelect-ci
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm run migrate
+          npm run build
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-${{ matrix.sha }}
+          path: ${{ runner.temp }}/test-results/vitest.xml
+          if-no-files-found: ignore

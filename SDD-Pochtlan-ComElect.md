@@ -36,9 +36,9 @@ El propietario elige dónde ejecutar la aplicación: equipo local, VPS, servidor
 
 ## 2. Contexto y diagnóstico del código existente
 
-La revisión estática de `main` (`e0e11dd`) identifica catálogo, productos, categorías, usuarios, carrito, checkout, Stripe, pedidos, rastreo, contenidos y configuración de sitio. El repositorio ya tiene migraciones PostgreSQL, un adaptador R2 y configuración de Railway. La rama `csr` (`a2b003f`) añade Vitest y carga diferida de Stripe. F0 evaluará qué cambios de esa rama se pueden incorporar de forma puntual. No se ejecutaron la aplicación, las migraciones ni las pruebas durante esta revisión.
+La revisión estática de `main` (`e0e11dd`) identifica catálogo, productos, categorías, usuarios, carrito, checkout, Stripe, pedidos, rastreo, contenidos y configuración de sitio. El repositorio ya tiene migraciones PostgreSQL, un adaptador R2 y configuración de Railway. La rama `csr` (`a2b003f`) añade Vitest y carga diferida de Stripe. La [línea base de F0](docs/f0-baseline.md) registra las comprobaciones ejecutadas en `public-refactor`.
 
-La rama `csr` contiene seis archivos de pruebas de Vitest sobre carrito, entorno, registro, envío, Stripe y permisos. En las ramas revisadas faltan las pruebas de navegador y regresión visual, la simulación completa de integraciones y un workflow de CI para ejecutar la suite en los commits marcados con `[deploy]`.
+El workflow inicial de F0 ejecuta las comprobaciones disponibles en los commits marcados con `[deploy]`. La rama `csr` aportó seis archivos de pruebas de Vitest sobre carrito, entorno, registro, envío, Stripe y permisos. Las pruebas de navegador y regresión visual y la simulación completa de integraciones se incorporan en las fases siguientes.
 
 | Área | Situación observada | Cambio requerido |
 |---|---|---|
