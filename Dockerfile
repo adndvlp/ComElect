@@ -1,4 +1,7 @@
-FROM node:24.22.3-bookworm-slim AS dependencies
+FROM node:24.22.3-alpine3.24 AS base
+RUN apk upgrade --no-cache
+
+FROM base AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
@@ -10,14 +13,15 @@ RUN npm run build \
     && cp THIRD_PARTY_NOTICES.md /app/distribution-licenses/ \
     && if [ -f LICENSE ]; then cp LICENSE /app/distribution-licenses/; fi
 
-FROM node:24.22.3-bookworm-slim AS production-dependencies
+FROM base AS production-dependencies
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-FROM node:24.22.3-bookworm-slim AS runtime
+FROM base AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 MEDIA_PATH=/app/data/media
+RUN npm install --global --ignore-scripts npm@12.2.3 && npm cache clean --force
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/package.json /app/next.config.ts /app/payload.config.ts /app/payload-types.ts /app/tsconfig.json ./
 COPY --from=build --chown=node:node /app/.next ./.next

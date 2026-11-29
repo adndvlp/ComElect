@@ -129,10 +129,12 @@ jobs:
           files="$RUNNER_TEMP/comelect-release"
           mkdir -p "$files"
           archive="comelect-$RELEASE_VERSION.tar.gz"
+          image_archive="comelect-$RELEASE_VERSION-linux-amd64.tar.gz"
           git archive --format=tar --prefix="comelect-$RELEASE_VERSION/" "$RELEASE_SHA" | gzip -n > "$files/$archive"
+          docker image save "ghcr.io/${GITHUB_REPOSITORY,,}:v$RELEASE_VERSION" | gzip -n > "$files/$image_archive"
           cp "$RUNNER_TEMP/test-results/runtime-sbom.cdx.json" "$files/"
           printf '%s\n' "$IMAGE" > "$files/image-digest.txt"
-          (cd "$files" && sha256sum "$archive" runtime-sbom.cdx.json image-digest.txt > SHA256SUMS)
-          gh release create "v$RELEASE_VERSION" "$files/$archive" "$files/runtime-sbom.cdx.json" \
+          (cd "$files" && sha256sum "$archive" "$image_archive" runtime-sbom.cdx.json image-digest.txt > SHA256SUMS)
+          gh release create "v$RELEASE_VERSION" "$files/$archive" "$files/$image_archive" "$files/runtime-sbom.cdx.json" \
             "$files/image-digest.txt" "$files/SHA256SUMS" --verify-tag --prerelease \
             --title "ComElect v$RELEASE_VERSION" --notes-file docs/beta-notes.md

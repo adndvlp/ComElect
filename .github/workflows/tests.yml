@@ -122,6 +122,8 @@ jobs:
         run: bash scripts/ci/compose-smoke.sh
       - name: Scan committed files, dependencies and the runtime image
         if: ${{ hashFiles('playwright.config.ts') != '' }}
+        env:
+          COMELECT_RELEASE_SCAN: "1"
         run: bash scripts/ci/security-scan.sh
       - name: Upload test report
         if: ${{ !cancelled() }}

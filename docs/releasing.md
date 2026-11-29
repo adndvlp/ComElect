@@ -14,8 +14,8 @@ La persona titular confirma el repositorio, el SHA y el tag. En el repositorio a
 
 Ejecuta manualmente **Release beta** usando el tag anotado como referencia del workflow y proporciona ese mismo tag y el SHA aprobado. El commit del tag debe pertenecer a la rama predeterminada. El workflow comprueba la licencia, el árbol de publicación, el tag y la ejecución satisfactoria de la suite del SHA. Prueba migración y arranque con la imagen que enviará a GHCR.
 
-GitHub publica el prerelease, un archivo de código fuente, el digest de la imagen, el SBOM y sus sumas SHA-256. La procedencia y el SBOM quedan atestiguados sobre el digest de la imagen. [Atestaciones de GitHub](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+GitHub publica el prerelease, el código fuente, la imagen Docker para Linux amd64, su digest, el SBOM y las sumas SHA-256. La procedencia y el SBOM quedan atestiguados sobre el digest de la imagen. [Atestaciones de GitHub](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
 
 ## Instalar la beta publicada
 
-Identifica el digest en `image-digest.txt` y verifica los archivos descargados con `sha256sum -c SHA256SUMS`. Usa la imagen por digest y ejecuta la migración con esa misma imagen antes de levantar el proceso web. Consulta la [guía de operación](operations.md) para respaldos, actualizaciones y recuperación.
+Identifica el digest en `image-digest.txt` y verifica los archivos descargados con `sha256sum -c SHA256SUMS`. Puedes cargar la imagen descargada con `docker load --input comelect-0.1.0-beta.1-linux-amd64.tar.gz` o descargarla de GHCR por digest si tienes acceso al registro. Ejecuta la migración con esa misma imagen antes de levantar el proceso web. Consulta la [guía de operación](operations.md) para respaldos, actualizaciones y recuperación.
