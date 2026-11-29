@@ -5,14 +5,15 @@ import path from "path";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
-import { r2Adapter } from "./src/payload/storage/r2Adapter";
+import { s3Adapter } from "./src/payload/storage/s3-adapter";
+import { payloadRuntimeConfig } from "./src/config/runtime";
 import { es } from "@payloadcms/translations/languages/es";
 import { en } from "@payloadcms/translations/languages/en";
 import { ProductVariants } from "./src/payload/collections/ProductVariants";
 
 // Import collections
 import { Users } from "./src/payload/collections/Users";
-import { Media } from "./src/payload/collections/Media";
+import { mediaCollection } from "./src/payload/collections/Media";
 import { Products } from "./src/payload/collections/Products";
 import { Categories } from "./src/payload/collections/Categories";
 import { Orders } from "./src/payload/collections/Orders";
@@ -24,22 +25,11 @@ import { AboutPage } from "./src/payload/globals/AboutPage";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
-const payloadSecret = process.env.PAYLOAD_SECRET ?? "";
-if (!payloadSecret || (process.env.NODE_ENV === "production" && payloadSecret.length < 32)) {
-  throw new Error("Configura PAYLOAD_SECRET antes de iniciar la aplicación.");
-}
-const appURL = process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL;
-if (process.env.NODE_ENV === "production" && !appURL) {
-  throw new Error("Configura APP_URL antes de iniciar la aplicación.");
-}
-const publicURL = new URL(appURL || "http://localhost:3000");
-if (publicURL.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(publicURL.hostname)
-  && process.env.NODE_ENV === "production") {
-  throw new Error("APP_URL debe usar HTTPS.");
-}
+const runtime = payloadRuntimeConfig();
+const media = mediaCollection(runtime.storage.driver === "local" ? runtime.storage.directory : undefined, runtime.mediaPublicURL);
 
 export default buildConfig({
-  serverURL: publicURL.origin,
+  serverURL: runtime.origin,
 
   admin: {
     user: "users",
@@ -54,7 +44,7 @@ export default buildConfig({
     fallbackLanguage: "es",
   },
 
-  collections: [Users, Products, ProductVariants, Categories, Orders, Cart, Media],
+  collections: [Users, Products, ProductVariants, Categories, Orders, Cart, media],
 
   globals: [SiteSettings, AboutPage],
 
@@ -63,7 +53,7 @@ export default buildConfig({
   db: postgresAdapter({
     push: false,
     pool: {
-      connectionString: process.env.DATABASE_URI,
+      connectionString: runtime.databaseURI,
     },
   }),
 
@@ -71,10 +61,11 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
 
-  secret: payloadSecret,
+  secret: runtime.payloadSecret,
   loggingLevels: { ValidationError: false, AuthenticationError: false, LockedAuth: false },
   logger: {
     options: {
+      level: runtime.logLevel,
       hooks: {
         logMethod(args, method) {
           const entry = args[0];
@@ -103,15 +94,14 @@ export default buildConfig({
     },
   },
 
-  plugins: [
+  plugins: runtime.storage.driver === "s3" ? [
     cloudStoragePlugin({
       collections: {
         media: {
-          adapter: r2Adapter(),
+          adapter: s3Adapter(runtime.storage),
           disableLocalStorage: true,
-          disablePayloadAccessControl: true,
         },
       },
     }),
-  ],
+  ] : [],
 });

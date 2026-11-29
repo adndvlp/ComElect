@@ -31,7 +31,7 @@ function cookie(res: Response) {
 describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles", () => {
   it("checks ownership, validates webhooks, and settles one stock reservation exactly once", async () => {
     const url = new URL(db!);
-    if (url.hostname !== "127.0.0.1" || !/^\/comelect_(ci|f[12]\w*)$/.test(url.pathname)) {
+    if (url.hostname !== "127.0.0.1" || !/^\/comelect_(ci|f[1-3]\w*)$/.test(url.pathname)) {
       throw new Error("This suite requires a designated local test database.");
     }
     vi.stubEnv("DATABASE_URI", db);

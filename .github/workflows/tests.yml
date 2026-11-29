@@ -43,10 +43,7 @@ jobs:
       PAYLOAD_SECRET: comelect-ci-only-fixture-secret-0000
       APP_URL: http://localhost:3000
       PAYMENT_PROVIDER: none
-      R2_ENDPOINT: http://127.0.0.1:9000
-      R2_BUCKET: comelect-ci
-      R2_ACCESS_KEY_ID: comelect-ci
-      R2_SECRET_ACCESS_KEY: comelect-ci
+      STORAGE_DRIVER: local
       NEXT_TELEMETRY_DISABLED: "1"
     strategy:
       fail-fast: false
@@ -87,10 +84,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/test-results"
           COMMERCE_TEST_DATABASE="$DATABASE_URI" npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
       - run: npm run typecheck
+      - name: Test S3-compatible media
+        run: COMMERCE_TEST_DATABASE="$DATABASE_URI" COMMERCE_TEST_STORAGE_DRIVER=s3 npm test -- tests/media-storage-postgres.test.ts
       - name: Lint CI scripts
         run: npm run lint -- scripts/ci
-      - name: Build against the migrated test database
+      - name: Build without runtime credentials
+        env:
+          DATABASE_URI: ""
+          PAYLOAD_SECRET: ""
+          APP_URL: ""
         run: npm run build
+      - name: Test startup and durable work after restart
+        run: COMMERCE_TEST_DATABASE="$DATABASE_URI" COMMERCE_TEST_RUNTIME=1 npm test -- tests/runtime-restart.test.ts
+      - name: Validate the Compose deployment
+        run: bash scripts/ci/compose-smoke.sh
       - name: Upload test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

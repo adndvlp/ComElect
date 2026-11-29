@@ -4,12 +4,13 @@ import { reconcileCheckouts } from "./checkout";
 import { stripeProvider } from "./stripe";
 import { mailTransport } from "./mail";
 import { deliverTracking } from "./tracking";
+import { paymentConfiguration } from "@/src/config/runtime";
 
 let started = false;
 
 export function startCommerceWorker() {
   if (started) return;
-  const provider = process.env.PAYMENT_PROVIDER === "stripe" ? stripeProvider() : undefined;
+  const provider = paymentConfiguration().provider === "stripe" ? stripeProvider() : undefined;
   const mail = mailTransport();
   if (!provider && !mail) return;
   started = true;

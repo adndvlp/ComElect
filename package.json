@@ -4,19 +4,19 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.9.0",
+    "node": ">=24.22.3 <25",
     "npm": ">=10.0.0"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "payload generate:importmap && next build",
-    "start": "next start",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/start.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "payload": "payload",
-    "generate:types": "payload generate:types",
+    "generate:types": "node scripts/build.mjs --types",
     "migrate:create": "payload migrate:create",
-    "migrate": "payload migrate",
+    "migrate": "node scripts/migrate.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "stripe:webhooks": "stripe listen --events payment_intent.succeeded,payment_intent.processing,payment_intent.payment_failed,payment_intent.canceled,charge.refunded --forward-to localhost:3000/api/v1/commerce/webhooks/stripe",
     "sync:stripe": "tsx scripts/sync-stripe-products.ts",
@@ -27,6 +27,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.975.0",
     "@gsap/react": "^2.1.2",
+    "@next/env": "16.1.4",
     "@payloadcms/db-postgres": "^3.73.0",
     "@payloadcms/next": "^3.73.0",
     "@payloadcms/plugin-cloud-storage": "^3.73.0",
@@ -67,6 +68,7 @@
     "eslint": "^9",
     "eslint-config-next": "^15.4.10",
     "jsdom": "^29.0.2",
+    "s3rver": "3.7.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.5"
   }

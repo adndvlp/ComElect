@@ -1,10 +1,11 @@
 import { createServer, type Socket } from "node:net";
+import { createServer as createTLSServer, type TlsOptions } from "node:tls";
 
-export async function smtpFixture() {
+export async function smtpFixture(tls?: TlsOptions) {
   const messages: string[] = [];
   const sockets = new Set<Socket>();
   let rejectMessage = false;
-  const server = createServer((socket) => {
+  const accept = (socket: Socket) => {
     sockets.add(socket);
     socket.on("close", () => sockets.delete(socket));
     socket.setEncoding("utf8");
@@ -34,7 +35,8 @@ export async function smtpFixture() {
         }
       }
     });
-  });
+  };
+  const server = tls ? createTLSServer(tls, accept) : createServer(accept);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -42,7 +44,7 @@ export async function smtpFixture() {
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("The SMTP fixture failed to bind.");
   return {
-    url: "smtp://127.0.0.1:" + address.port,
+    url: `${tls ? "smtps" : "smtp"}://127.0.0.1:${address.port}`,
     messages,
     rejectMessages(value: boolean) { rejectMessage = value; },
     async stop() {

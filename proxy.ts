@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { configuredOrigin } from "@/src/config/runtime";
 
 const requestCounts = new Map<string, { count: number; resetsAt: number }>();
 
@@ -20,8 +21,7 @@ export function proxy(request: NextRequest) {
   const orderStatus = request.method === "GET" && path.startsWith("/api/v1/commerce/orders/");
   if (!mutation && !orderStatus) return NextResponse.next();
   const origin = request.headers.get("origin");
-  const applicationURL = process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL;
-  const expected = applicationURL ? new URL(applicationURL).origin : request.nextUrl.origin;
+  const expected = configuredOrigin() ?? request.nextUrl.origin;
   if ((origin && origin !== expected) || request.headers.get("sec-fetch-site") === "cross-site") {
     return NextResponse.json({ code: "forbidden_origin", error: "Origen no permitido." }, { status: 403 });
   }

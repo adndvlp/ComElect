@@ -12,7 +12,7 @@ const api = "/api/v1/commerce";
 describe.skipIf(!enabled)("checkout with Stripe sandbox", () => {
   it("charges one synthetic order, reconciles a missed webhook, and frees a canceled reservation", async () => {
     const uri = new URL(process.env.COMMERCE_TEST_DATABASE ?? "");
-    if (uri.hostname !== "127.0.0.1" || !/^\/comelect_f[12]\w*$/.test(uri.pathname)) {
+    if (uri.hostname !== "127.0.0.1" || !/^\/comelect_f[1-3]\w*$/.test(uri.pathname)) {
       throw new Error("The smoke test requires a dedicated local database.");
     }
     if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
