@@ -9,6 +9,7 @@ export type S3Storage = {
 export type PaymentConfig = { provider: "none" } | {
   provider: "stripe"; secretKey: string; publishableKey: string; webhookSecret: string; live: boolean;
 };
+export type CommerceWebhookConfig = { endpoint: string; secret: string };
 type Environment = Readonly<Record<string, string | undefined>>;
 
 export class ConfigurationError extends Error {
@@ -92,6 +93,19 @@ export function smtpConfiguration(env: Environment = process.env) {
   };
 }
 
+function commerceWebhookConfiguration(env: Environment): CommerceWebhookConfig | undefined {
+  const raw = value(env, "COMMERCE_WEBHOOK_URL");
+  const secret = value(env, "COMMERCE_WEBHOOK_SECRET");
+  if (!raw && !secret) return;
+  if (!raw) invalid("COMMERCE_WEBHOOK_URL");
+  const endpoint = url(raw, "COMMERCE_WEBHOOK_URL", ["https:", "http:"]);
+  const insecureLocal = env.NODE_ENV !== "production" && loopback.includes(endpoint.hostname);
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash
+    || (endpoint.protocol !== "https:" && !insecureLocal)) invalid("COMMERCE_WEBHOOK_URL");
+  if (!secret || secret.length < 32) invalid("COMMERCE_WEBHOOK_SECRET");
+  return { endpoint: endpoint.href, secret };
+}
+
 function storageConfiguration(env: Environment): LocalStorage | S3Storage {
   const driver = value(env, "STORAGE_DRIVER") ?? "local";
   if (driver === "local") return { driver, directory: resolve(value(env, "MEDIA_PATH") ?? "./data/media") };
@@ -125,7 +139,7 @@ export function readRuntimeConfig(env: Environment = process.env, mode: "runtime
     hostname: "0.0.0.0", port: 3000, origin: "http://localhost:3000",
     storage: { driver: "local", directory: resolve("./data/media") } as LocalStorage,
     payments: { provider: "none" } as PaymentConfig, logLevel: "info" as const,
-    smtp: undefined, mediaPublicURL: undefined,
+    smtp: undefined, commerceWebhook: undefined, mediaPublicURL: undefined,
   };
 
   const databaseURI = value(env, "DATABASE_URI");
@@ -148,6 +162,7 @@ export function readRuntimeConfig(env: Environment = process.env, mode: "runtime
   return {
     databaseURI, payloadSecret, port, hostname, origin: origin ?? `http://localhost:${port}`,
     storage: storageConfiguration(env), payments: paymentConfiguration(env), smtp: smtpConfiguration(env),
+    commerceWebhook: commerceWebhookConfiguration(env),
     mediaPublicURL: media?.href.replace(/\/$/, ""), logLevel: logLevel.data,
   };
 }

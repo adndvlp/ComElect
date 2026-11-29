@@ -18,6 +18,7 @@ import * as migration_20261129_comelect_checkout from './20261129_comelect_check
 import * as migration_20261130_comelect_generalization from './20261130_comelect_generalization';
 
 import * as migration_20261130_payload_security_schema from './20261130_payload_security_schema';
+import * as migration_20261201_comelect_outbox from './20261201_comelect_outbox';
 
 export const migrations = [
   {
@@ -111,5 +112,9 @@ export const migrations = [
   {
     ...migration_20261130_payload_security_schema,
     name: '20261130_payload_security_schema',
+  },
+  {
+    ...migration_20261201_comelect_outbox,
+    name: '20261201_comelect_outbox',
   },
 ];

@@ -29,7 +29,7 @@ La copia de recuperación contiene PostgreSQL, los archivos de medios, la versi�
    ```
 
 3. Recupera los medios del mismo punto de respaldo. Conserva las claves originales y verifica checksums y permisos de lectura. Configura el secreto de Payload guardado con la copia.
-4. Arranca primero en un entorno aislado con `PAYMENT_PROVIDER=none` y el correo deshabilitado. Ejecuta la versión de la aplicación que creó la copia o aplica la actualización descrita debajo.
+4. Arranca primero en un entorno aislado con `PAYMENT_PROVIDER=none`, el correo deshabilitado y las variables de [webhooks salientes](commerce-events.md#respaldo-y-recuperación) vacías. Ejecuta la versión de la aplicación que creó la copia o aplica la actualización descrita debajo.
 5. Comprueba `/api/v1/commerce/health/live` y `/api/v1/commerce/health/ready`, abre el panel, revisa un pedido histórico y su moneda, una variante y sus existencias, y descarga medios desde la tienda. Para recuperar tráfico real, valida primero credenciales, origen, webhook y conciliación de pagos.
 
 ## Actualizaciones

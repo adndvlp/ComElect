@@ -4,15 +4,16 @@ import { reconcileCheckouts } from "./checkout";
 import { stripeProvider } from "./stripe";
 import { mailTransport } from "./mail";
 import { deliverTracking } from "./tracking";
-import { paymentConfiguration } from "@/src/config/runtime";
+import { paymentConfiguration, type CommerceWebhookConfig } from "@/src/config/runtime";
+import { deliverCommerceEvents } from "@/src/integrations/events/outbox";
 
 let started = false;
 
-export function startCommerceWorker() {
+export function startCommerceWorker(webhook?: CommerceWebhookConfig) {
   if (started) return;
   const provider = paymentConfiguration().provider === "stripe" ? stripeProvider() : undefined;
   const mail = mailTransport();
-  if (!provider && !mail) return;
+  if (!provider && !mail && !webhook) return;
   started = true;
   let running = false;
   const tick = async () => {
@@ -23,6 +24,7 @@ export function startCommerceWorker() {
       const jobs = await Promise.allSettled([
         provider && reconcileCheckouts(payload, provider),
         mail && deliverTracking(payload, mail.send, payload.config.serverURL),
+        webhook && deliverCommerceEvents(payload, webhook),
       ]);
       if (jobs.some((job) => job.status === "rejected")) console.error("A commerce job will retry");
     } catch {

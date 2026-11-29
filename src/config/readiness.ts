@@ -18,7 +18,8 @@ export async function migrationSchemaReady(connection: Pick<pg.Client, "query">)
       to_regclass('users') IS NOT NULL AND to_regclass('products') IS NOT NULL
       AND to_regclass('product_variants') IS NOT NULL AND to_regclass('media') IS NOT NULL
       AND to_regclass('site_settings') IS NOT NULL AND to_regclass('orders') IS NOT NULL
-      AND to_regclass('commerce_checkouts') IS NOT NULL AND to_regclass('guest_tracking_mail') IS NOT NULL AS complete
+      AND to_regclass('commerce_checkouts') IS NOT NULL AND to_regclass('guest_tracking_mail') IS NOT NULL
+      AND to_regclass('commerce_outbox') IS NOT NULL AND to_regclass('commerce_event_source') IS NOT NULL AS complete
     FROM payload_migrations
   `);
   const applied = new Set(schema.applied);

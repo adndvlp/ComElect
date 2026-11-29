@@ -93,6 +93,7 @@ try {
     PAYMENT_PROVIDER: "stripe", STRIPE_SECRET_KEY: stripe.key, STRIPE_PUBLISHABLE_KEY: "pk_test_comelect_fixture",
     STRIPE_WEBHOOK_SECRET: stripe.webhookSecret, STRIPE_MODE: "test",
     SMTP_URL: smtp.url, MAIL_FROM: "fixture@example.test", NODE_EXTRA_CA_CERTS: cert,
+    COMMERCE_WEBHOOK_URL: "", COMMERCE_WEBHOOK_SECRET: "",
     COMELECT_STRIPE_FIXTURE_PORT: String(stripeAddress.port),
   };
   const control = createServer((request, response) => {

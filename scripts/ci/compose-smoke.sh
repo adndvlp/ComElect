@@ -6,6 +6,7 @@ export PAYLOAD_SECRET="$(openssl rand -hex 32)"
 export APP_URL=http://127.0.0.1:3318
 export HOST_PORT=3318
 export STORAGE_DRIVER=local PAYMENT_PROVIDER=none SMTP_URL='' MAIL_FROM=''
+export COMMERCE_WEBHOOK_URL='' COMMERCE_WEBHOOK_SECRET=''
 export BOOTSTRAP_CODE='' BOOTSTRAP_EXPIRES_AT=''
 
 project="comelect-f3-smoke-${GITHUB_RUN_ID:-$$}"

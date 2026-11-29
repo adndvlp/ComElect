@@ -19,7 +19,8 @@ if (suite === "integration") {
     "tests/runtime-restart.test.ts", ...args], { COMMERCE_TEST_RUNTIME: "1", COMMERCE_TEST_RESTORE: "1" });
   run(vitest, ["run", "--coverage", "--coverage.reportsDirectory=coverage/integration",
     "--reporter=default", "--reporter=junit", "--outputFile.junit=test-results/integration.xml",
-    "tests/checkout-postgres.test.ts", "tests/media-storage-postgres.test.ts", "tests/migration-upgrade.test.ts", ...args],
+    "tests/checkout-postgres.test.ts", "tests/commerce-outbox-postgres.test.ts", "tests/media-storage-postgres.test.ts",
+    "tests/migration-upgrade.test.ts", ...args],
   { COMMERCE_TEST_STORAGE_DRIVER: "local" });
   run(vitest, ["run", "--reporter=default", "--reporter=junit", "--outputFile.junit=test-results/s3.xml",
     "tests/media-storage-postgres.test.ts", ...args], { COMMERCE_TEST_STORAGE_DRIVER: "s3" });
