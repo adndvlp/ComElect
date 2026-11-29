@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     products: Product;
+    'product-variants': ProductVariant;
     categories: Category;
     orders: Order;
     cart: Cart;
@@ -82,6 +83,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    'product-variants': ProductVariantsSelect<false> | ProductVariantsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     cart: CartSelect<false> | CartSelect<true>;
@@ -201,10 +203,12 @@ export interface Product {
    * Precio antes del descuento
    */
   compareAtPrice?: number | null;
-  images: {
-    image: number | Media;
-    id?: string | null;
-  }[];
+  images?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   category?: (number | null) | Category;
   stock: number;
   /**
@@ -216,9 +220,6 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Equipo del jersey (ej: Real Madrid, FC Barcelona)
-   */
   team?: string | null;
   /**
    * Permite personalización de nombre y número
@@ -232,9 +233,6 @@ export interface Product {
    * Costo adicional por personalización oficial
    */
   personalizationOfficialPrice?: number | null;
-  /**
-   * Marca si el jersey ha sido restaurado
-   */
   isRestored?: boolean | null;
   /**
    * Aparece en el showcase principal
@@ -323,7 +321,7 @@ export interface Media {
 export interface Category {
   id: number;
   /**
-   * Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)
+   * Nombre de la categoría (por ejemplo, Cocina o Escritorio)
    */
   name: string;
   /**
@@ -334,6 +332,36 @@ export interface Category {
    * Descripción opcional de la categoría
    */
   description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-variants".
+ */
+export interface ProductVariant {
+  id: number;
+  product: number | Product;
+  sku: string;
+  /**
+   * Ejemplo: 1995 = 19,95 MXN o USD. En JPY captura yenes enteros.
+   */
+  priceMinor: number;
+  currency: string;
+  /**
+   * La variante base usa las existencias administradas en su producto.
+   */
+  stock?: number | null;
+  isActive?: boolean | null;
+  isBase?: boolean | null;
+  optionsKey?: string | null;
+  options?:
+    | {
+        name: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -362,6 +390,9 @@ export interface Order {
   guestPhone?: string | null;
   items: {
     product: number | Product;
+    variant?: (number | null) | ProductVariant;
+    titleSnapshot?: string | null;
+    skuSnapshot?: string | null;
     quantity: number;
     size?: string | null;
     /**
@@ -434,6 +465,7 @@ export interface Cart {
   items?:
     | {
         product: number | Product;
+        variant?: (number | null) | ProductVariant;
         quantity: number;
         size?: string | null;
         personalization?: {
@@ -479,6 +511,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'products';
         value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'product-variants';
+        value: number | ProductVariant;
       } | null)
     | ({
         relationTo: 'categories';
@@ -626,6 +662,29 @@ export interface ProductsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-variants_select".
+ */
+export interface ProductVariantsSelect<T extends boolean = true> {
+  product?: T;
+  sku?: T;
+  priceMinor?: T;
+  currency?: T;
+  stock?: T;
+  isActive?: T;
+  isBase?: T;
+  optionsKey?: T;
+  options?:
+    | T
+    | {
+        name?: T;
+        value?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
@@ -649,6 +708,9 @@ export interface OrdersSelect<T extends boolean = true> {
     | T
     | {
         product?: T;
+        variant?: T;
+        titleSnapshot?: T;
+        skuSnapshot?: T;
         quantity?: T;
         size?: T;
         price?: T;
@@ -708,6 +770,7 @@ export interface CartSelect<T extends boolean = true> {
     | T
     | {
         product?: T;
+        variant?: T;
         quantity?: T;
         size?: T;
         personalization?:
@@ -821,6 +884,28 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  branding?: {
+    name?: string | null;
+    logo?: (number | null) | Media;
+    favicon?: (number | null) | Media;
+    accent?: string | null;
+    font?: string | null;
+  };
+  region?: {
+    locale?: string | null;
+    country?: string | null;
+    /**
+     * Archiva el catálogo antes de cambiar la moneda y fija los precios y el envío en la nueva moneda.
+     */
+    currency?: string | null;
+  };
+  confirmRepricing?: boolean | null;
+  policies?: {
+    privacy?: string | null;
+    shipping?: string | null;
+    returns?: string | null;
+    terms?: string | null;
+  };
   socialMedia?: {
     facebook?: string | null;
     instagram?: string | null;
@@ -843,7 +928,11 @@ export interface SiteSetting {
   };
   shipping: {
     /**
-     * Costo fijo de envío en pesos mexicanos
+     * Al cambiar la moneda base, configura nuevamente los importes de envío.
+     */
+    currency: string;
+    /**
+     * Importe expresado en la moneda de envío
      */
     cost: number;
     /**
@@ -949,6 +1038,31 @@ export interface AboutPage {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  branding?:
+    | T
+    | {
+        name?: T;
+        logo?: T;
+        favicon?: T;
+        accent?: T;
+        font?: T;
+      };
+  region?:
+    | T
+    | {
+        locale?: T;
+        country?: T;
+        currency?: T;
+      };
+  confirmRepricing?: T;
+  policies?:
+    | T
+    | {
+        privacy?: T;
+        shipping?: T;
+        returns?: T;
+        terms?: T;
+      };
   socialMedia?:
     | T
     | {
@@ -975,6 +1089,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   shipping?:
     | T
     | {
+        currency?: T;
         cost?: T;
         freeShippingThreshold?: T;
       };

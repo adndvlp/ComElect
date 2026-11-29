@@ -7,6 +7,8 @@ import { fileURLToPath } from "url";
 import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
 import { r2Adapter } from "./src/payload/storage/r2Adapter";
 import { es } from "@payloadcms/translations/languages/es";
+import { en } from "@payloadcms/translations/languages/en";
+import { ProductVariants } from "./src/payload/collections/ProductVariants";
 
 // Import collections
 import { Users } from "./src/payload/collections/Users";
@@ -41,17 +43,18 @@ export default buildConfig({
 
   admin: {
     user: "users",
+    components: { beforeDashboard: ["@/src/payload/components/StoreChecklist"] },
     meta: {
-      titleSuffix: "- MR.V Admin",
+      titleSuffix: "- ComElect",
     },
   },
 
   i18n: {
-    supportedLanguages: { es },
+    supportedLanguages: { es, en },
     fallbackLanguage: "es",
   },
 
-  collections: [Users, Products, Categories, Orders, Cart, Media],
+  collections: [Users, Products, ProductVariants, Categories, Orders, Cart, Media],
 
   globals: [SiteSettings, AboutPage],
 

@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
 import type { StripeProvider } from "../src/commerce/stripe";
+import { smtpFixture, tokenFromMessage } from "./smtp-fixture";
 
 let provider: StripeProvider;
 vi.mock("../src/commerce/stripe", async (importOriginal) => {
@@ -30,7 +31,7 @@ function cookie(res: Response) {
 describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles", () => {
   it("checks ownership, validates webhooks, and settles one stock reservation exactly once", async () => {
     const url = new URL(db!);
-    if (url.hostname !== "127.0.0.1" || !/^\/comelect_(ci|f1\w*)$/.test(url.pathname)) {
+    if (url.hostname !== "127.0.0.1" || !/^\/comelect_(ci|f[12]\w*)$/.test(url.pathname)) {
       throw new Error("This suite requires a designated local test database.");
     }
     vi.stubEnv("DATABASE_URI", db);
@@ -39,6 +40,8 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_comelect_ci_fixture");
     vi.stubEnv("STRIPE_PUBLISHABLE_KEY", "pk_test_comelect_ci_fixture");
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_comelect_ci_fixture");
+    vi.stubEnv("SMTP_URL", "smtp://127.0.0.1:2525");
+    vi.stubEnv("MAIL_FROM", "test@example.invalid");
     const [{ getPayload, handleEndpoints }, { default: config }, stripeModule, quote, checkout, orders, webhook, legacy, reconcile,
       registration, login, { proxy }, graphql, payloadRoutes] = await Promise.all([
       import("payload"), import("../payload.config"), vi.importActual<typeof import("../src/commerce/stripe")>("../src/commerce/stripe"),
@@ -206,6 +209,93 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
         paymentStatus: "canceled", requiresPaymentReview: false,
       });
       expect(await stock(last)).toEqual({ stock: 1, commerce_reserved: 0 });
+
+      const [{ mailTransport }, tracking, { trackingDigest }, trackRoute, resendRoute, productsRoute] = await Promise.all([
+        import("../src/commerce/mail"), import("../src/commerce/tracking"), import("../src/commerce/tracking-token"),
+        import("../app/(frontend)/api/v1/commerce/orders/track/route"),
+        import("../app/(frontend)/api/v1/commerce/orders/track/resend/route"),
+        import("../app/(frontend)/api/v1/commerce/products/[slug]/route"),
+      ]);
+      const variantProduct = await addProduct();
+      const sku = randomUUID();
+      const variant = await payload.create({ collection: "product-variants", depth: 0, data: {
+        product: variantProduct, sku, priceMinor: 15900, currency: "MXN", stock: 1, options: [{ name: "Color", value: "Pino" }],
+      } });
+      await expect(payload.create({ collection: "product-variants", depth: 0, data: {
+        product: variantProduct, sku: randomUUID(), priceMinor: 15900, currency: "MXN", stock: 1, options: [{ name: "color", value: "pino" }],
+      } })).rejects.toThrow();
+      const productDoc = await payload.findByID({ collection: "products", id: variantProduct, depth: 0 });
+      const catalogResponse = await productsRoute.GET(request(api + "/products/" + productDoc.slug), {
+        params: Promise.resolve({ slug: productDoc.slug }),
+      });
+      expect(await catalogResponse.json()).toMatchObject({
+        variants: expect.arrayContaining([expect.objectContaining({ id: variant.id, priceMinor: 15900, available: 1 })]),
+      });
+      const quoteVariant = await quote.POST(request(api + "/checkout/quote", {
+        items: [{ productId: variantProduct, variantId: variant.id, quantity: 1 }],
+      }));
+      expect(quoteVariant.status).toBe(200);
+      const variantQuote = await quoteVariant.json();
+      expect(variantQuote.totalMinor).toBe(30900);
+      const variantBuyer = { session: cookie(quoteVariant), quoteId: variantQuote.id, key: randomUUID() };
+      expect((await start(variantBuyer)).status).toBe(200);
+      expect(await stock(variantProduct)).toEqual({ stock: 1, commerce_reserved: 0 });
+      const variantStock = async () => (await payload.db.drizzle.execute(sql`
+        SELECT stock::int, reserved FROM product_variants WHERE id = ${variant.id}
+      `)).rows[0];
+      expect(await variantStock()).toEqual({ stock: 1, reserved: 1 });
+      const variantIntent = intents.get("pi_" + variantQuote.id)!;
+      expect((await deliver({ ...variantIntent, amount_received: variantIntent.amount, status: "succeeded" },
+        "payment_intent.succeeded", "evt_" + variantQuote.id)).status).toBe(200);
+      expect(await variantStock()).toEqual({ stock: 0, reserved: 0 });
+      const variantOrder = await (await status(variantQuote.id, variantBuyer.session)).json();
+
+      const smtp = await smtpFixture();
+      try {
+        vi.stubEnv("SMTP_URL", smtp.url);
+        const transport = mailTransport()!;
+        const orderMessages = () => smtp.messages.filter((message) => message.includes(variantOrder.orderNumber));
+        const track = (token: string) => trackRoute.POST(request(api + "/orders/track", { token }));
+        const resend = (email: string) => resendRoute.POST(request(api + "/orders/track/resend", {
+          orderNumber: variantOrder.orderNumber, email,
+        }));
+        await tracking.deliverTracking(payload, transport.send, origin);
+        expect(orderMessages()).toHaveLength(1);
+        const firstToken = tokenFromMessage(orderMessages()[0]);
+        const publicOrder = await (await track(firstToken)).json();
+        expect(publicOrder).toEqual({ orderNumber: variantOrder.orderNumber, paymentStatus: "paid", status: "pending", trackingNumber: null });
+        const stored = await payload.db.drizzle.execute(sql`
+          SELECT digest FROM guest_tracking_tokens WHERE digest = ${trackingDigest(firstToken)}
+        `);
+        expect(stored.rows).toHaveLength(1);
+        expect((await resend("wrong@example.invalid")).status).toBe(202);
+        expect((await resend(guest.email)).status).toBe(202);
+        await tracking.deliverTracking(payload, transport.send, origin);
+        expect(orderMessages()).toHaveLength(1);
+
+        await payload.db.drizzle.execute(sql`
+          UPDATE guest_tracking_mail SET requested_at = now() - interval '6 minutes'
+          WHERE order_id = (SELECT id FROM orders WHERE order_number = ${variantOrder.orderNumber})
+        `);
+        expect((await resend(guest.email)).status).toBe(202);
+        smtp.rejectMessages(true);
+        await tracking.deliverTracking(payload, transport.send, origin);
+        expect((await track(firstToken)).status).toBe(200);
+        smtp.rejectMessages(false);
+        await payload.db.drizzle.execute(sql`
+          UPDATE guest_tracking_mail SET next_attempt_at = now()
+          WHERE order_id = (SELECT id FROM orders WHERE order_number = ${variantOrder.orderNumber})
+        `);
+        await tracking.deliverTracking(payload, transport.send, origin);
+        expect(orderMessages()).toHaveLength(2);
+        const newToken = tokenFromMessage(orderMessages()[1]);
+        expect((await track(firstToken)).status).toBe(404);
+        expect((await track(newToken)).status).toBe(200);
+        await payload.db.drizzle.execute(sql`UPDATE guest_tracking_tokens SET expires_at = now() WHERE digest = ${trackingDigest(newToken)}`);
+        expect((await track(newToken)).status).toBe(404);
+      } finally {
+        await smtp.stop();
+      }
     } finally {
       vi.restoreAllMocks();
       vi.unstubAllEnvs();

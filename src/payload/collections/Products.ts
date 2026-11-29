@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { isAdmin, isStaff, serverField, staffAccess } from "../access";
+import { isStaff, serverField, staffAccess } from "../access";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -16,7 +16,7 @@ export const Products: CollectionConfig = {
       ? true : { isActive: { equals: true } },
     create: isStaff,
     update: isStaff,
-    delete: isAdmin,
+    delete: () => false,
     admin: isStaff,
   },
   fields: [
@@ -57,7 +57,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "price",
-      label: "Precio",
+      label: "Precio de la variante base",
       type: "number",
       required: true,
       min: 0,
@@ -75,8 +75,6 @@ export const Products: CollectionConfig = {
       name: "images",
       label: "Imágenes",
       type: "array",
-      required: true,
-      minRows: 1,
       maxRows: 10,
       fields: [
         {
@@ -100,7 +98,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "stock",
-      label: "Stock",
+      label: "Existencias de la variante base",
       type: "number",
       required: true,
       defaultValue: 0,
@@ -113,7 +111,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "sizes",
-      label: "Tallas",
+      label: "Tallas heredadas",
       type: "array",
       admin: {
         description: "Tallas disponibles",
@@ -129,10 +127,10 @@ export const Products: CollectionConfig = {
     },
     {
       name: "team",
-      label: "Equipo",
+      label: "Equipo (heredado)",
       type: "text",
       admin: {
-        description: "Equipo del jersey (ej: Real Madrid, FC Barcelona)",
+        hidden: true,
       },
     },
     {
@@ -174,7 +172,7 @@ export const Products: CollectionConfig = {
       defaultValue: false,
       admin: {
         position: "sidebar",
-        description: "Marca si el jersey ha sido restaurado",
+        hidden: true,
       },
     },
     {

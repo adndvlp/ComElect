@@ -7,7 +7,10 @@ import { withCommerceTransaction } from "./database";
 import { CommerceError } from "./http";
 import type { CartLine, CheckoutInput } from "./inputs";
 import { minorUnits, priceCheckout, type CheckoutQuote } from "./pricing";
+import { minorToMajor, toMinor, type Currency } from "./money";
+import type { VariantOption } from "./variant-options";
 import { paymentTransition, validatePayment, type PaymentSnapshot, type Reservation } from "./payment-state";
+import { enqueueTracking } from "./tracking";
 
 type Database = Pick<PostgresAdapter["drizzle"], "execute">;
 export type Buyer = {
@@ -17,11 +20,13 @@ export type Buyer = {
 };
 
 type PricedProduct = {
-  id: number; title: string; price: string; available: number; sizes: string[];
-  allows_personalization: boolean; standard: string; official: string;
+  id: number; title: string; price_minor: number; available: number; sizes: string[];
+  variant_id: number; sku: string; is_base: boolean; options: VariantOption[];
+  allows_personalization: boolean; standard: string; official: string; catalog_currency: Currency;
 };
 type SettingsRow = {
   shipping: string; threshold: string | null; product_tax: number; shipping_tax: number; reserve_minutes: number;
+  currency: Currency; country: string;
 };
 type StoredQuote = { id: string; snapshot: CheckoutQuote; expires_at: string };
 export type CheckoutRecord = {
@@ -50,33 +55,47 @@ export function missingOrder() {
 async function currentPrice(db: Database, lines: CartLine[], lock: boolean) {
   const ids = [...new Set(lines.map((line) => line.productId))];
   const idList = sql.join(ids.map((id) => sql`${id}`), sql`, `);
-  const products = await db.execute<PricedProduct>(sql`
-    SELECT p.id, p.title, p.price::text, floor(p.stock - p.commerce_reserved)::integer AS available,
-      p.allows_personalization, coalesce(p.personalization_standard_price, 0)::text AS standard,
-      coalesce(p.personalization_official_price, 0)::text AS official,
-      coalesce((SELECT jsonb_agg(s.size ORDER BY s._order) FROM products_sizes s WHERE s._parent_id = p.id), '[]') AS sizes
-    FROM products p WHERE p.id IN (${idList}) AND p.is_active IS TRUE ORDER BY p.id
-    ${lock ? sql`FOR UPDATE OF p` : sql``}
-  `);
   const settings = (await db.execute<SettingsRow>(sql`
     SELECT shipping_cost::text AS shipping, shipping_free_shipping_threshold::text AS threshold,
+      region_currency AS currency, coalesce(region_country, 'MX') AS country,
       coalesce(commerce_product_tax_bps, 1600)::integer AS product_tax,
       coalesce(commerce_shipping_tax_bps, 1600)::integer AS shipping_tax,
       coalesce(commerce_reservation_minutes, 60)::integer AS reserve_minutes
     FROM site_settings ORDER BY id LIMIT 1
   `)).rows[0];
+  if (settings && settings.country !== "MX") {
+    throw new CommerceError(503, "shipping_unavailable", "Esta tienda todavía no tiene un destino de envío admitido.");
+  }
+  const currency = settings?.currency ?? "MXN";
+  const products = await db.execute<PricedProduct>(sql`
+    SELECT p.id, p.title, v.price_minor::integer, v.id AS variant_id, v.sku, v.is_base,
+      floor(CASE WHEN v.is_base THEN p.stock - p.commerce_reserved ELSE v.stock - v.reserved END)::integer AS available,
+      p.allows_personalization, p.catalog_currency, coalesce(p.personalization_standard_price, 0)::text AS standard,
+      coalesce(p.personalization_official_price, 0)::text AS official,
+      coalesce((SELECT jsonb_agg(s.size ORDER BY s._order) FROM products_sizes s WHERE s._parent_id = p.id AND v.is_base), '[]') AS sizes,
+      coalesce((SELECT jsonb_agg(jsonb_build_object('name', a.name, 'value', a.value) ORDER BY a._order)
+        FROM product_variants_options a WHERE a._parent_id = v.id), '[]') AS options
+    FROM products p JOIN product_variants v ON v.product_id = p.id
+    WHERE p.id IN (${idList}) AND p.is_active IS TRUE AND v.is_active IS TRUE AND v.currency = ${currency}
+    ORDER BY p.id, v.id ${lock ? sql`FOR UPDATE OF p, v` : sql``}
+  `);
 
   const snapshot = priceCheckout(lines, products.rows.map((p) => ({
-    id: p.id, sku: `MRV-${p.id}`, title: p.title, active: true, priceMinor: minorUnits(p.price),
+    id: p.id, variantId: p.variant_id, isBase: p.is_base, sku: p.sku, title: p.title,
+    options: p.options, active: true, priceMinor: p.price_minor,
     available: p.available, sizes: p.sizes,
-    personalization: p.allows_personalization ? { standard: minorUnits(p.standard), official: minorUnits(p.official) } : null,
+    personalization: p.allows_personalization && p.is_base && p.catalog_currency === currency
+      ? { standard: currency === "MXN" ? minorUnits(p.standard) : toMinor(p.standard, currency),
+        official: currency === "MXN" ? minorUnits(p.official) : toMinor(p.official, currency) } : null,
   })), {
-    shippingMinor: minorUnits(settings?.shipping ?? 150),
-    freeThresholdMinor: minorUnits(settings?.threshold ?? 0),
+    currency,
+    shippingMinor: toMinor(settings?.shipping ?? 150, currency),
+    freeThresholdMinor: toMinor(settings?.threshold ?? 0, currency),
     productTaxBps: settings?.product_tax ?? 1600, shippingTaxBps: settings?.shipping_tax ?? 1600,
   });
-  if (snapshot.totalMinor < 1000) {
-    throw new CommerceError(400, "total_too_small", "El pago con tarjeta requiere un total de al menos $10 MXN.");
+  const minimum = { MXN: 1000, USD: 50, JPY: 50 }[currency];
+  if (snapshot.totalMinor < minimum) {
+    throw new CommerceError(400, "total_too_small", `El pago con tarjeta requiere un total de al menos ${minorToMajor(minimum, currency)} ${currency}.`);
   }
   return { snapshot, reserveMinutes: settings?.reserve_minutes ?? 60 };
 }
@@ -113,14 +132,15 @@ export async function reserveCheckout(payload: Payload, buyer: Buyer, input: Che
     if (Date.parse(quote.expires_at) <= Date.now()) {
       throw new CommerceError(409, "quote_expired", "La cotización venció. Vuelve a calcular el total.");
     }
-    const items = quote.snapshot.lines.map(({ productId, quantity, size, personalization }) => ({
-      productId, quantity, ...(size ? { size } : {}), ...(personalization ? { personalization } : {}),
+    const items = quote.snapshot.lines.map(({ productId, variantId, quantity, size, personalization }) => ({
+      productId, quantity, ...(variantId ? { variantId } : {}), ...(size ? { size } : {}), ...(personalization ? { personalization } : {}),
     }));
     const { snapshot, reserveMinutes } = await currentPrice(db, items, true);
     if (!isDeepStrictEqual(snapshot, quote.snapshot)) {
       throw new CommerceError(409, "quote_changed", "Cambió el precio. Revisa el nuevo total antes de pagar.");
     }
 
+    const amount = (minor: number) => minorToMajor(minor, snapshot.currency);
     const order = await payload.create({
       collection: "orders", overrideAccess: true, req, depth: 0,
       data: {
@@ -132,11 +152,12 @@ export async function reserveCheckout(payload: Payload, buyer: Buyer, input: Che
         shippingAddress: { ...input.address, recipient: `${input.firstName} ${input.lastName}`, phone: input.phone },
         status: "pending", paymentStatus: "pending",
         items: snapshot.lines.map((line) => ({
-          product: line.productId, quantity: line.quantity, price: line.priceMinor / 100, size: line.size,
-          personalization: line.personalization ? { ...line.personalization, price: line.personalizationMinor / 100 } : undefined,
+          product: line.productId, variant: line.variantId, titleSnapshot: line.title, skuSnapshot: line.sku,
+          quantity: line.quantity, price: amount(line.priceMinor), size: line.size,
+          personalization: line.personalization ? { ...line.personalization, price: amount(line.personalizationMinor) } : undefined,
         })),
-        subtotal: snapshot.subtotalMinor / 100, shipping: snapshot.shippingMinor / 100,
-        tax: snapshot.taxMinor / 100, total: snapshot.totalMinor / 100,
+        subtotal: amount(snapshot.subtotalMinor), shipping: amount(snapshot.shippingMinor),
+        tax: amount(snapshot.taxMinor), total: amount(snapshot.totalMinor),
         currency: snapshot.currency, totalMinor: snapshot.totalMinor, priceSnapshot: snapshot,
       },
     });
@@ -147,6 +168,18 @@ export async function reserveCheckout(payload: Payload, buyer: Buyer, input: Che
         now() + ${reserveMinutes}::integer * interval '1 minute')
     `);
     for (const line of snapshot.lines) {
+      if (!line.isBase && line.variantId) {
+        await db.execute(sql`
+          UPDATE product_variants SET reserved = reserved + ${line.quantity} WHERE id = ${line.variantId}
+        `);
+        await db.execute(sql`
+          INSERT INTO commerce_reserved_variants (checkout_id, variant_id, quantity)
+          VALUES (${quote.id}, ${line.variantId}, ${line.quantity})
+          ON CONFLICT (checkout_id, variant_id)
+          DO UPDATE SET quantity = commerce_reserved_variants.quantity + excluded.quantity
+        `);
+        continue;
+      }
       await db.execute(sql`
         UPDATE products SET commerce_reserved = commerce_reserved + ${line.quantity} WHERE id = ${line.productId}
       `);
@@ -187,8 +220,16 @@ export async function applyPayment(
     const reservation = transition?.reservation ?? checkout.reservation_state;
     if (checkout.reservation_state === "held" && reservation !== "held") {
       await db.execute(sql`
-        SELECT p.id FROM products p JOIN commerce_reserved_products r ON r.product_id = p.id
-        WHERE r.checkout_id = ${checkout.id} ORDER BY p.id FOR UPDATE OF p
+        SELECT p.id FROM products p WHERE p.id IN (
+          SELECT product_id FROM commerce_reserved_products WHERE checkout_id = ${checkout.id}
+          UNION
+          SELECT v.product_id FROM product_variants v JOIN commerce_reserved_variants r ON r.variant_id = v.id
+            WHERE r.checkout_id = ${checkout.id}
+        ) ORDER BY p.id FOR UPDATE OF p
+      `);
+      await db.execute(sql`
+        SELECT v.id FROM product_variants v JOIN commerce_reserved_variants r ON r.variant_id = v.id
+        WHERE r.checkout_id = ${checkout.id} ORDER BY v.product_id, v.id FOR UPDATE OF v
       `);
       const consume = reservation === "consumed";
       await db.execute(sql`
@@ -197,6 +238,12 @@ export async function applyPayment(
         FROM commerce_reserved_products r WHERE p.id = r.product_id AND r.checkout_id = ${checkout.id}
       `);
       await db.execute(sql`DELETE FROM commerce_reserved_products WHERE checkout_id = ${checkout.id}`);
+      await db.execute(sql`
+        UPDATE product_variants v SET reserved = v.reserved - r.quantity,
+          stock = v.stock - CASE WHEN ${consume} THEN r.quantity ELSE 0 END, updated_at = now()
+        FROM commerce_reserved_variants r WHERE v.id = r.variant_id AND r.checkout_id = ${checkout.id}
+      `);
+      await db.execute(sql`DELETE FROM commerce_reserved_variants WHERE checkout_id = ${checkout.id}`);
     }
     const refundedMinor = Math.max(refunded, checkout.provider_refunded_minor);
     const status = refundedMinor > 0 ? (refundedMinor === payment.amount ? "refunded" : "partially_refunded")
@@ -212,6 +259,7 @@ export async function applyPayment(
         payment_status = ${status}::enum_orders_payment_status, requires_payment_review = ${review}, updated_at = now()
       WHERE id = ${checkout.order_id}
     `);
+    if (transition?.payment === "paid") await enqueueTracking(db, checkout.order_id);
     return readCheckout(db, checkout.id);
   });
 }
@@ -225,9 +273,11 @@ export async function buyerOrder(payload: Payload, buyer: Buyer, reference: stri
   return {
     reference: found.id, orderNumber: found.order_number, paymentStatus: found.payment_status,
     status: found.status, requiresPaymentReview: found.requires_payment_review, trackingNumber: found.tracking_number,
-    total: found.snapshot.totalMinor / 100, createdAt: found.created_at,
+    currency: found.snapshot.currency, total: minorToMajor(found.snapshot.totalMinor, found.snapshot.currency),
+    createdAt: found.created_at,
     items: found.snapshot.lines.map((line) => ({
-      title: line.title, quantity: line.quantity, price: (line.priceMinor + line.personalizationMinor) / 100,
+      title: line.title, quantity: line.quantity,
+      price: minorToMajor(line.priceMinor + line.personalizationMinor, found.snapshot.currency),
     })),
   };
 }

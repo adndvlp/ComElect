@@ -12,6 +12,7 @@ export const registrationInput = z.object({
 
 export const cartLineInput = z.object({
   productId: z.number().int().positive().max(2147483647),
+  variantId: z.number().int().positive().max(2147483647).optional(),
   quantity: z.number().int().min(1).max(100),
   size: z.string().trim().min(1).max(30).optional(),
   personalization: z.object({

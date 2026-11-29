@@ -5,7 +5,8 @@ const requestCounts = new Map<string, { count: number; resetsAt: number }>();
 function rateLimit(path: string) {
   if (/^\/api\/users\/(create|login|first-register|forgot-password|reset-password)$/.test(path)) return ["auth", 60] as const;
   if (path.startsWith("/api/v1/commerce/checkout")) return ["checkout", 240] as const;
-  if (path === "/api/track-order") return ["tracking", 120] as const;
+  if (path === "/api/v1/commerce/orders/track/resend") return ["tracking-mail", 30] as const;
+  if (path === "/api/track-order" || path === "/api/v1/commerce/orders/track") return ["tracking", 120] as const;
   return ["api", 1200] as const;
 }
 

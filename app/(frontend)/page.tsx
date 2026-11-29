@@ -1,36 +1,23 @@
-import { getPayload } from "payload";
-import config from "@payload-config";
-import Hero from "@/src/components/Hero";
-import ProductShowcase from "@/src/components/ProductShowcaseClient";
+import Link from "next/link";
+import { CatalogGrid } from "@/src/storefront/CatalogGrid";
+import { getStoreSettings, storefrontProducts } from "@/src/storefront/server";
+import { language } from "@/src/storefront/i18n";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "MR.V - Jerseys de Fútbol Premium",
-  description:
-    "La mejor selección de jerseys de fútbol auténticos y restaurados. Calidad premium, autenticidad garantizada.",
-};
-
 export default async function Home() {
-  const payload = await getPayload({ config });
-  const { docs: products } = await payload.find({
-    collection: "products",
-    overrideAccess: false,
-    where: {
-      and: [
-        { isActive: { equals: true } },
-        { isFeatured: { equals: true } },
-      ],
-    },
-    limit: 6,
-    sort: "sortOrder",
-    depth: 1,
-  });
-
-  return (
-    <>
-      <Hero />
-      <ProductShowcase products={products} />
-    </>
-  );
+  const store = await getStoreSettings();
+  const t = language(store.locale);
+  const featured = await storefrontProducts({ isFeatured: { equals: true } }, 1, 6);
+  return <>
+    <section className="store-hero">
+      <h1>{store.name}</h1>
+      {store.seo.description && <p>{store.seo.description}</p>}
+      <Link className="store-button" href="/productos">{t("Ver catálogo", "Browse catalog")}</Link>
+    </section>
+    {featured.items.length > 0 && <section className="store-section">
+      <h2>{t("Productos destacados", "Featured products")}</h2>
+      <CatalogGrid products={featured.items} store={store} />
+    </section>}
+  </>;
 }

@@ -1,234 +1,100 @@
 "use client";
 
-import { useState } from "react";
-import styles from "./RastrearPedidoClient.module.css";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useStorefront } from "@/src/storefront/context";
+import { language, stateLabel } from "@/src/storefront/i18n";
 
-interface Order {
-  orderNumber: string;
-  status: string;
-  paymentStatus: string;
-  total: number;
-  createdAt: string;
-  items: Array<{
-    title: string;
-    quantity: number;
-    price: number;
-  }>;
-  trackingNumber?: string;
-}
+type Tracking = { orderNumber: string; status: string; paymentStatus: string; trackingNumber?: string | null };
 
-export default function RastrearPedidoClient() {
-  const [orderNumber, setOrderNumber] = useState("");
-  const [order, setOrder] = useState<Order | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+export default function RastrearPedidoClient({ initialOrder = "" }: { initialOrder?: string }) {
+  const { locale } = useStorefront();
+  const t = language(locale);
+  const [orderNumber, setOrderNumber] = useState(initialOrder);
+  const [email, setEmail] = useState("");
+  const [order, setOrder] = useState<Tracking>();
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tokenError, setTokenError] = useState(false);
+  const trackingToken = useRef<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setOrder(null);
+  useEffect(() => {
+    const fragment = window.location.hash.slice(1);
+    const token = trackingToken.current ?? new URLSearchParams(fragment).get("token");
+    if (!token) return;
+    trackingToken.current = token;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    const controller = new AbortController();
+    void fetch("/api/v1/commerce/orders/track", {
+      method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+    }).then(async (response) => {
+      if (!response.ok) throw new Error();
+      setOrder(await response.json());
+    }).catch(() => { if (!controller.signal.aborted) setTokenError(true); });
+    return () => controller.abort();
+  }, []);
 
+  async function lookup(event: FormEvent) {
+    event.preventDefault();
+    setNotice("");
+    setOrder(undefined);
+    setBusy(true);
     try {
       const response = await fetch("/api/track-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderNumber }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || "No se pudo encontrar el pedido");
-        return;
-      }
-
-      setOrder(data.order);
-
+      if (!response.ok) throw new Error();
+      setOrder((await response.json()).order);
     } catch {
-      setError("Error al consultar el pedido. Intenta de nuevo.");
+      setNotice(t("No encontramos el pedido en esta sesión.", "We couldn't find the order in this session."));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      pending: "#FFA500",
-      paid: "#00FF00",
-      processing: "#00BFFF",
-      shipped: "#1E90FF",
-      delivered: "#32CD32",
-      cancelled: "#FF0000",
-      refunded: "#DC143C",
-    };
-    return colors[status] || "#808080";
-  };
+  async function resend(event: FormEvent) {
+    event.preventDefault();
+    setNotice("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/v1/commerce/orders/track/resend", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber, email }),
+      });
+      if (!response.ok) throw new Error();
+      setNotice(t("Si los datos coinciden, recibirás un enlace por correo.", "If the details match, we'll email a link."));
+    } catch {
+      setNotice(t("No pudimos procesar la solicitud. Inténtalo de nuevo.", "We couldn't process the request. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-      pending: "Pendiente",
-      paid: "Pagado",
-      processing: "En Proceso",
-      shipped: "Enviado",
-      delivered: "Entregado",
-      cancelled: "Cancelado",
-      refunded: "Reembolsado",
-    };
-    return labels[status] || status;
-  };
-
-  return (
-    <div className={styles.container}>
-      <div className={styles.backgroundOrb1}></div>
-      <div className={styles.backgroundOrb2}></div>
-      <div className={styles.backgroundOrb3}></div>
-
-      <div className={styles.header}>
-        <h1 className={styles.title}>Rastrear Pedido</h1>
-        <p className={styles.subtitle}>
-          Consulta con tu cuenta o desde el navegador que usaste para comprar.
-        </p>
-      </div>
-
-      <div className={styles.content}>
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <div className={styles.inputGroup}>
-            <label htmlFor="orderNumber" className={styles.label}>
-              Número de Pedido
-            </label>
-            <input
-              id="orderNumber"
-              type="text"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
-              className={styles.input}
-              placeholder="ORD-1234567890-ABC123"
-              required
-            />
-          </div>
-
-          {error && <div className={styles.error}>{error}</div>}
-
-          <button
-            type="submit"
-            className={styles.submitButton}
-            disabled={loading}
-          >
-            {loading ? <div className={styles.spinner}></div> : "Buscar Pedido"}
-          </button>
-        </form>
-
-        {order && (
-          <div className={styles.result}>
-            <div className={styles.orderHeader}>
-              <div className={styles.orderInfo}>
-                <h2 className={styles.orderNumber}>{order.orderNumber}</h2>
-                <p className={styles.orderDate}>
-                  {new Date(order.createdAt).toLocaleDateString("es-MX", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </p>
-              </div>
-              <div
-                className={styles.statusBadge}
-                style={{ backgroundColor: getStatusColor(order.status) }}
-              >
-                {getStatusLabel(order.status)}
-              </div>
-            </div>
-
-            <div className={styles.timeline}>
-              <div
-                className={`${styles.timelineItem} ${["pending", "paid", "processing", "shipped", "delivered"].includes(order.status) ? styles.completed : ""}`}
-              >
-                <div className={styles.timelineCircle}></div>
-                <div className={styles.timelineContent}>
-                  <h4>Pedido Recibido</h4>
-                  <p>Tu pedido ha sido recibido y está siendo procesado</p>
-                </div>
-              </div>
-
-              <div
-                className={`${styles.timelineItem} ${["paid", "partially_refunded"].includes(order.paymentStatus) ? styles.completed : ""}`}
-              >
-                <div className={styles.timelineCircle}></div>
-                <div className={styles.timelineContent}>
-                  <h4>Pago</h4>
-                  <p>{["paid", "partially_refunded"].includes(order.paymentStatus) ? "Confirmado" : getStatusLabel(order.paymentStatus)}</p>
-                </div>
-              </div>
-
-              <div
-                className={`${styles.timelineItem} ${["processing", "shipped", "delivered"].includes(order.status) ? styles.completed : ""}`}
-              >
-                <div className={styles.timelineCircle}></div>
-                <div className={styles.timelineContent}>
-                  <h4>En Proceso</h4>
-                  <p>Estamos preparando tu pedido para el envío</p>
-                </div>
-              </div>
-
-              <div
-                className={`${styles.timelineItem} ${["shipped", "delivered"].includes(order.status) ? styles.completed : ""}`}
-              >
-                <div className={styles.timelineCircle}></div>
-                <div className={styles.timelineContent}>
-                  <h4>Enviado</h4>
-                  <p>Tu pedido está en camino</p>
-                  {order.trackingNumber && (
-                    <p className={styles.trackingNumber}>
-                      Tracking: {order.trackingNumber}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div
-                className={`${styles.timelineItem} ${order.status === "delivered" ? styles.completed : ""}`}
-              >
-                <div className={styles.timelineCircle}></div>
-                <div className={styles.timelineContent}>
-                  <h4>Entregado</h4>
-                  <p>Tu pedido ha sido entregado</p>
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.orderDetails}>
-              <h3 className={styles.detailsTitle}>Detalles del Pedido</h3>
-
-              <div className={styles.items}>
-                {order.items.map((item, index) => (
-                  <div key={index} className={styles.item}>
-                    <div className={styles.itemInfo}>
-                      <span className={styles.itemName}>
-                        {item.title}
-                      </span>
-                      <span className={styles.itemQuantity}>
-                        x{item.quantity}
-                      </span>
-                    </div>
-                    <span className={styles.itemPrice}>
-                      ${item.price.toFixed(2)} MXN
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className={styles.total}>
-                <span className={styles.totalLabel}>Total:</span>
-                <span className={styles.totalAmount}>
-                  ${order.total.toFixed(2)} MXN
-                </span>
-              </div>
-
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return <section className="store-section store-prose">
+    <h1>{t("Rastrear pedido", "Track order")}</h1>
+    {tokenError && <p role="alert">{t("El enlace venció o ya no está disponible. Puedes solicitar otro.", "This link expired or is no longer available. You can request another one.")}</p>}
+    {order && <div className="store-panel" aria-live="polite">
+      <h2>{order.orderNumber}</h2>
+      <p>{t("Pedido", "Order")}: {stateLabel(order.status, locale)}</p>
+      <p>{t("Pago", "Payment")}: {stateLabel(order.paymentStatus, locale)}</p>
+      {order.trackingNumber && <p>{t("Seguimiento del envío", "Shipment tracking")}: {order.trackingNumber}</p>}
+    </div>}
+    {!order && <form className="store-form" onSubmit={lookup}>
+      <label>{t("Número de pedido", "Order number")}
+        <input name="orderNumber" maxLength={80} value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} required />
+      </label>
+      <button className="store-button" disabled={busy}>{t("Buscar en esta sesión", "Look up in this session")}</button>
+    </form>}
+    <details open={tokenError || undefined}>
+      <summary>{t("Solicitar un enlace por correo", "Request a tracking link")}</summary>
+      <form className="store-form" onSubmit={resend}>
+        <label>{t("Número de pedido", "Order number")}
+          <input name="resendOrder" maxLength={80} value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} required />
+        </label>
+        <label>{t("Correo de la compra", "Email used for the order")}
+          <input name="email" type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </label>
+        <button className="store-button" disabled={busy}>{t("Solicitar enlace", "Request link")}</button>
+      </form>
+    </details>
+    {notice && <p role="status">{notice}</p>}
+  </section>;
 }

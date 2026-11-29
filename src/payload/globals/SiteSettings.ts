@@ -1,5 +1,6 @@
-import type { GlobalConfig } from "payload";
+import { APIError, type GlobalConfig } from "payload";
 import { isAdmin } from "../access";
+import { currencies, toMinor, type Currency } from "@/src/commerce/money";
 
 const validateTaxRate = (value: number | null | undefined) =>
   value == null || (Number.isInteger(value) && value >= 0 && value <= 10000) || "Usa puntos base entre 0 y 10000.";
@@ -11,10 +12,80 @@ export const SiteSettings: GlobalConfig = {
     read: () => true,
     update: isAdmin,
   },
+  hooks: {
+    beforeValidate: [async ({ data, originalDoc, req }) => {
+      if (!data) return data;
+      const oldCurrency = originalDoc?.region?.currency ?? "MXN";
+      const currency: Currency = data.region?.currency ?? oldCurrency;
+      const shipping = { ...originalDoc?.shipping, ...data.shipping };
+      if (currency !== oldCurrency) {
+        const active = await req.payload.count({
+          collection: "products", req, overrideAccess: true, where: { isActive: { equals: true } },
+        });
+        if (active.totalDocs) throw new APIError("Archiva el catálogo activo antes de cambiar la moneda base.", 409);
+        if (!data.confirmRepricing || data.shipping?.cost == null || data.shipping?.freeShippingThreshold == null) {
+          throw new APIError("Captura y confirma los importes de envío en la nueva moneda.", 400);
+        }
+      }
+      if ((shipping.currency ?? "MXN") !== currency) {
+        throw new APIError("La moneda del envío debe coincidir con la moneda base.", 400);
+      }
+      try {
+        toMinor(shipping.cost ?? 150, currency);
+        toMinor(shipping.freeShippingThreshold ?? 0, currency);
+      } catch {
+        throw new APIError("Revisa la precisión de los importes de envío para esta moneda.", 400);
+      }
+      return data;
+    }],
+  },
   fields: [
     {
       type: "tabs",
       tabs: [
+        {
+          label: "Tienda",
+          fields: [
+            {
+              name: "branding", label: "Marca", type: "group",
+              fields: [
+                { name: "name", label: "Nombre de la tienda", type: "text", defaultValue: "ComElect", maxLength: 80 },
+                { name: "logo", type: "upload", relationTo: "media" },
+                { name: "favicon", type: "upload", relationTo: "media" },
+                { name: "accent", label: "Color de acento", type: "text", defaultValue: "#267875",
+                  validate: (value?: string | null) =>
+                    !value || /^#[0-9a-f]{6}$/i.test(value) || "Escribe un color hexadecimal de seis dígitos." },
+                { name: "font", label: "Tipografía", type: "text", defaultValue: "system",
+                  validate: (value?: string | null) => value === "system" || value === "serif" || "Elige system o serif." },
+              ],
+            },
+            {
+              name: "region", label: "Región de la tienda", type: "group",
+              fields: [
+                { name: "locale", label: "Idioma", type: "text", defaultValue: "es-MX",
+                  validate: (value?: string | null) => value === "es-MX" || value === "en-US" || "Elige es-MX o en-US." },
+                { name: "country", label: "País", type: "text", defaultValue: "MX",
+                  validate: (value?: string | null) => value === "MX" || value === "US" || "Elige MX o US." },
+                { name: "currency", label: "Moneda base", type: "text", defaultValue: "MXN",
+                  validate: (value?: string | null) => currencies.some((currency) => currency === value) || "Elige MXN, USD o JPY.",
+                  admin: { description: "Archiva el catálogo antes de cambiar la moneda y fija los precios y el envío en la nueva moneda." } },
+              ],
+            },
+            { name: "confirmRepricing", label: "Confirmo los importes de envío en la nueva moneda",
+              type: "checkbox", virtual: true, defaultValue: false },
+          ],
+        },
+        {
+          label: "Políticas",
+          fields: [{
+            name: "policies", type: "group", fields: [
+              { name: "privacy", label: "Privacidad", type: "textarea", maxLength: 12000 },
+              { name: "shipping", label: "Envíos", type: "textarea", maxLength: 12000 },
+              { name: "returns", label: "Devoluciones", type: "textarea", maxLength: 12000 },
+              { name: "terms", label: "Términos", type: "textarea", maxLength: 12000 },
+            ],
+          }],
+        },
         {
           label: "Redes Sociales",
           fields: [
@@ -82,7 +153,7 @@ export const SiteSettings: GlobalConfig = {
                   type: "email",
                   label: "Email de Contacto",
                   admin: {
-                    placeholder: "contacto@mrv.com",
+                    placeholder: "contacto@example.com",
                   },
                 },
                 {
@@ -127,21 +198,24 @@ export const SiteSettings: GlobalConfig = {
               type: "group",
               label: "Configuración de Envío",
               fields: [
+                { name: "currency", label: "Moneda del envío", type: "text", defaultValue: "MXN", required: true,
+                  validate: (value?: string | null) => currencies.some((currency) => currency === value) || "Elige MXN, USD o JPY.",
+                  admin: { description: "Al cambiar la moneda base, configura nuevamente los importes de envío." } },
                 {
                   name: "cost",
                   type: "number",
-                  label: "Costo de Envío (MXN)",
+                  label: "Costo fijo de envío",
                   required: true,
                   defaultValue: 150,
                   min: 0,
                   admin: {
-                    description: "Costo fijo de envío en pesos mexicanos",
+                    description: "Importe expresado en la moneda de envío",
                   },
                 },
                 {
                   name: "freeShippingThreshold",
                   type: "number",
-                  label: "Envío Gratis a partir de (MXN)",
+                  label: "Envío gratis a partir de",
                   defaultValue: 0,
                   min: 0,
                   admin: {
@@ -166,7 +240,7 @@ export const SiteSettings: GlobalConfig = {
                   type: "text",
                   label: "Título del Sitio",
                   admin: {
-                    placeholder: "MR.V - Jerseys de Fútbol",
+                    placeholder: "ComElect",
                   },
                 },
                 {
@@ -174,7 +248,7 @@ export const SiteSettings: GlobalConfig = {
                   type: "textarea",
                   label: "Descripción del Sitio",
                   admin: {
-                    placeholder: "La mejor selección de jerseys de fútbol",
+                    placeholder: "Describe tu tienda",
                   },
                 },
                 {
@@ -182,7 +256,7 @@ export const SiteSettings: GlobalConfig = {
                   type: "text",
                   label: "Palabras Clave",
                   admin: {
-                    placeholder: "jerseys, fútbol, deportes, camisetas",
+                    placeholder: "tienda, catálogo",
                   },
                 },
               ],

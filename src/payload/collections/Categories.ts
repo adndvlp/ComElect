@@ -25,7 +25,7 @@ export const Categories: CollectionConfig = {
       required: true,
       admin: {
         description:
-          "Nombre de la categoría (ej: Real Madrid, Barcelona, Selecciones)",
+          "Nombre de la categoría (por ejemplo, Cocina o Escritorio)",
       },
     },
     {

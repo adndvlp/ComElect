@@ -1,60 +1,37 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { getPayload } from "payload";
-import config from "@payload-config";
-import ProductDetail from "@/src/components/products/ProductDetail";
+import { RichText } from "@payloadcms/richtext-lexical/react";
+import { getStoreSettings, storefrontProducts } from "@/src/storefront/server";
+import ProductPurchase from "@/src/storefront/ProductPurchase";
+import { language } from "@/src/storefront/i18n";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const payload = await getPayload({ config });
-  const { docs } = await payload.find({
-    collection: "products",
-    overrideAccess: false,
-    where: { slug: { equals: slug } },
-    limit: 1,
-  });
+const getProduct = cache(async (slug: string) => (await storefrontProducts({ slug: { equals: slug } }, 1, 1)).items[0]);
 
-  if (!docs[0]) return { title: "Producto no encontrado" };
-
-  const p = docs[0];
-  const imageUrl =
-    p.images?.[0]?.image &&
-    typeof p.images[0].image === "object" &&
-    "url" in p.images[0].image
-      ? (p.images[0].image as unknown as { url: string }).url
-      : undefined;
-
-  return {
-    title: `${p.title} | MR.V Jerseys`,
-    description:
-      p.seo?.description ||
-      `Compra ${p.title} en MR.V - Jerseys de futbol premium`,
-    openGraph: imageUrl
-      ? { images: [{ url: imageUrl }] }
-      : undefined,
-  };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const product = await getProduct((await params).slug);
+  return product ? {
+    title: product.seo.title || product.title,
+    description: product.seo.description ?? undefined,
+    openGraph: product.images.length ? { images: [product.images[0].url] } : undefined,
+  } : {};
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-
-  const payload = await getPayload({ config });
-  const { docs } = await payload.find({
-    collection: "products",
-    overrideAccess: false,
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 2,
-  });
-
-  if (!docs[0]) notFound();
-
-  return <ProductDetail product={docs[0]} />;
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const [store, product] = await Promise.all([getStoreSettings(), params.then(({ slug }) => getProduct(slug))]);
+  if (!product) notFound();
+  const t = language(store.locale);
+  return <article className="store-section store-product">
+    {product.images.length > 0 && <div className="store-gallery">
+      {product.images.map(({ url, alt }, index) => <img src={url} alt={alt} key={index} loading={index ? "lazy" : "eager"} />)}
+    </div>}
+    <div>
+      {product.category && <p>{product.category}</p>}
+      <h1>{product.title}</h1>
+      <ProductPurchase product={product} />
+      {product.description?.root?.children.length > 0 && <section className="store-prose">
+        <h2>{t("Descripción", "Description")}</h2>
+        <RichText data={product.description} />
+      </section>}
+    </div>
+  </article>;
 }

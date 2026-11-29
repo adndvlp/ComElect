@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import type { Cart } from "@/payload-types";
+import { minorToMajor, type Currency } from "@/src/commerce/money";
 import { useAuth } from "./useAuth";
 
 export interface CartItem {
@@ -14,6 +15,9 @@ export interface CartItem {
   stock?: number;
   size?: string;
   lineId?: string;
+  variantId?: number;
+  currency?: Currency;
+  optionsLabel?: string;
   personalization?: {
     type: "standard" | "official";
     name: string;
@@ -40,7 +44,7 @@ function storedCart() {
 
 export function cartLineIdentity(item: CartItem) {
   const p = item.personalization;
-  return JSON.stringify([item.id, item.size ?? "", p?.type ?? "", p?.name ?? "", p?.number ?? ""]);
+  return JSON.stringify([item.id, item.variantId ?? null, item.size ?? "", p?.type ?? "", p?.name ?? "", p?.number ?? ""]);
 }
 
 export function remainingCart<T extends CartItem>(current: T[], purchased: CartItem[]) {
@@ -64,13 +68,18 @@ export function useCart() {
 
           if (res.ok) {
             const data: Pick<Cart, "items"> = await res.json();
-            const dbItems = (data.items ?? []).flatMap(({ product, id, quantity, size, personalization }): CartItem[] => {
+            const dbItems = (data.items ?? []).flatMap(({ product, variant, id, quantity, size, personalization }): CartItem[] => {
               if (typeof product !== "object" || !product?.isActive) return [];
               const image = product.images?.[0]?.image;
+              const selected = typeof variant === "object" ? variant : undefined;
+              const currency = selected?.currency === "USD" || selected?.currency === "JPY" ? selected.currency : "MXN";
               return [{
-                lineId: id ?? undefined, id: String(product.id), title: product.title, price: product.price,
+                lineId: id ?? undefined, id: String(product.id), title: product.title,
+                variantId: typeof variant === "number" ? variant : selected?.id, currency,
+                price: selected ? minorToMajor(selected.priceMinor, currency) : product.price,
+                optionsLabel: selected?.options?.map(({ name, value }) => `${name}: ${value}`).join(" · "),
                 quantity, size: size ?? undefined, image: (typeof image === "object" && image?.url) || "",
-                slug: product.slug, stock: product.stock,
+                slug: product.slug, stock: (selected && !selected.isBase ? selected.stock : product.stock) ?? undefined,
                 personalization: personalization?.type ? {
                   type: personalization.type, name: personalization.name ?? "", number: personalization.number ?? "",
                   price: personalization.price ?? 0,
@@ -115,6 +124,7 @@ export function useCart() {
             items: newItems.map((item) => ({
               id: item.lineId,
               product: Number(item.id),
+              variant: item.variantId,
               quantity: item.quantity,
               size: item.size,
               personalization: item.personalization || undefined,
@@ -185,8 +195,8 @@ export function useCart() {
     if (user) {
       const response = await fetch("/api/cart/settle", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, items: purchased.map(({ id, lineId, quantity, size, personalization }) => ({
-          product: Number(id), id: lineId, quantity, size, personalization,
+        body: JSON.stringify({ reference, items: purchased.map(({ id, variantId, lineId, quantity, size, personalization }) => ({
+          product: Number(id), variant: variantId, id: lineId, quantity, size, personalization,
         })) }),
       });
       if (!response.ok) throw new Error("No pudimos actualizar el carrito.");

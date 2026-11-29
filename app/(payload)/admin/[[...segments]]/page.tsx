@@ -1,7 +1,7 @@
 /* THIS IS A NEXT.JS FILE - DO NOT RENAME OR MOVE */
 import config from "@payload-config";
 import { RootPage, generatePageMetadata } from "@payloadcms/next/views";
-import { importMap } from "../importMap";
+import { importMap } from "../importMap.js";
 
 type Args = {
   params: Promise<{

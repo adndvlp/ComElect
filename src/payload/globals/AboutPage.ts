@@ -27,7 +27,7 @@ export const AboutPage: GlobalConfig = {
           label: "Subtítulo",
           required: true,
           defaultValue:
-            "Más que jerseys, creamos experiencias que conectan pasiones",
+            "Conoce lo que hacemos y quién está detrás de la tienda",
         },
         {
           name: "backgroundImage",
@@ -270,7 +270,7 @@ export const AboutPage: GlobalConfig = {
           name: "description",
           type: "textarea",
           label: "Descripción",
-          defaultValue: "Explora nuestra colección de jerseys premium",
+          defaultValue: "Explora nuestro catálogo",
         },
         {
           name: "buttonText",

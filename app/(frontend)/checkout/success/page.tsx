@@ -1,27 +1,16 @@
-export const revalidate = false;
-
 import { Suspense } from "react";
 import CheckoutSuccessClient from "@/src/components/checkout/CheckoutSuccessClient";
+import { getStoreSettings } from "@/src/storefront/server";
+import { language } from "@/src/storefront/i18n";
 
-export const metadata = {
-  title: "Estado del pedido | MrV Jerseys",
-  description: "Consulta el estado del pago de tu pedido",
-};
-
-function SuccessContent() {
-  return <CheckoutSuccessClient />;
+export async function generateMetadata() {
+  const { locale } = await getStoreSettings();
+  return { title: language(locale)("Estado del pedido", "Order status") };
 }
 
-export default function CheckoutSuccessPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          Cargando...
-        </div>
-      }
-    >
-      <SuccessContent />
-    </Suspense>
-  );
+export default async function CheckoutSuccessPage() {
+  const { locale } = await getStoreSettings();
+  return <Suspense fallback={<p>{language(locale)("Cargando…", "Loading…")}</p>}>
+    <CheckoutSuccessClient />
+  </Suspense>;
 }

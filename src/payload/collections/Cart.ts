@@ -39,6 +39,7 @@ export const Cart: CollectionConfig = {
           relationTo: "products",
           required: true,
         },
+        { name: "variant", type: "relationship", relationTo: "product-variants" },
         {
           name: "quantity",
           type: "number",

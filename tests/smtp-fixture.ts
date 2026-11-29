@@ -1,0 +1,60 @@
+import { createServer, type Socket } from "node:net";
+
+export async function smtpFixture() {
+  const messages: string[] = [];
+  const sockets = new Set<Socket>();
+  let rejectMessage = false;
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+    socket.setEncoding("utf8");
+    socket.write("220 localhost test SMTP\r\n");
+    let buffer = "";
+    let message: string[] | undefined;
+    socket.on("data", (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (message) {
+          if (line !== ".") {
+            message.push(line);
+            continue;
+          }
+          if (!rejectMessage) messages.push(message.join("\r\n"));
+          socket.write(rejectMessage ? "451 Temporary failure\r\n" : "250 Message accepted\r\n");
+          message = undefined;
+        } else if (line === "DATA") {
+          message = [];
+          socket.write("354 End data with a dot\r\n");
+        } else if (line === "QUIT") {
+          socket.end("221 Closing connection\r\n");
+        } else {
+          socket.write("250 localhost\r\n");
+        }
+      }
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("The SMTP fixture failed to bind.");
+  return {
+    url: "smtp://127.0.0.1:" + address.port,
+    messages,
+    rejectMessages(value: boolean) { rejectMessage = value; },
+    async stop() {
+      for (const socket of sockets) socket.destroy();
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
+    },
+  };
+}
+
+export function tokenFromMessage(message: string) {
+  const decoded = message.replace(/=\r?\n/g, "").replace(/=3D/g, "=");
+  const token = /#token=([A-Za-z0-9_-]{43})/.exec(decoded)?.[1];
+  if (!token) throw new Error("The SMTP fixture did not receive a tracking link.");
+  return token;
+}

@@ -1,252 +1,63 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { gsap } from "gsap";
 import { useAuth } from "@/src/hooks/useAuth";
-import styles from "./CuentaClient.module.css";
-
-interface Order {
-  id: string;
-  orderNumber: string;
-  status: string;
-  total: number;
-  createdAt: string;
-  items: any[];
-}
+import { formatMoney } from "@/src/commerce/money";
+import type { OrderHistoryEntry } from "@/src/commerce/order-history";
+import { useStorefront } from "@/src/storefront/context";
+import { language, stateLabel } from "@/src/storefront/i18n";
 
 export default function CuentaClient() {
+  const { locale } = useStorefront();
+  const t = language(locale);
   const { user, loading, logout } = useAuth();
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(true);
-  const router = useRouter();
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(1);
+  const [history, setHistory] = useState<{ orders: OrderHistoryEntry[]; totalPages: number }>();
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push("/login");
-    }
-  }, [loading, user, router]);
-
-  useEffect(() => {
-    if (user) {
-      fetchOrders();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (containerRef.current && !loading && user) {
-      const ctx = gsap.context(() => {
-        gsap.from(headerRef.current, {
-          y: -50,
-          opacity: 0,
-          duration: 0.8,
-          ease: "power4.out",
-          clearProps: "all",
-        });
-
-        gsap.from(`.${styles.section}`, {
-          y: 50,
-          opacity: 0,
-          duration: 0.8,
-          stagger: 0.2,
-          ease: "power3.out",
-          delay: 0.3,
-          clearProps: "all",
-        });
-      }, containerRef);
-
-      return () => ctx.revert();
-    }
-  }, [loading, user]);
-
-  const fetchOrders = async () => {
-    try {
-      const response = await fetch("/api/users/orders");
+    if (!user) return;
+    const controller = new AbortController();
+    void fetch(`/api/users/orders?page=${page}`, { signal: controller.signal }).then(async (response) => {
+      if (!response.ok) throw new Error();
       const data = await response.json();
-      setOrders(data.orders || []);
-    } catch (error) {
-      console.error("Error fetching orders:", error);
-    } finally {
-      setLoadingOrders(false);
-    }
-  };
+      if (controller.signal.aborted) return;
+      setHistory(data);
+      setError(false);
+    }).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [user, page]);
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      pending: "#FFA500",
-      paid: "#00FF00",
-      processing: "#00BFFF",
-      shipped: "#1E90FF",
-      delivered: "#32CD32",
-      cancelled: "#FF0000",
-      refunded: "#DC143C",
-    };
-    return colors[status] || "#808080";
-  };
-
-  const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-      pending: "Pendiente",
-      paid: "Pagado",
-      processing: "En Proceso",
-      shipped: "Enviado",
-      delivered: "Entregado",
-      cancelled: "Cancelado",
-      refunded: "Reembolsado",
-    };
-    return labels[status] || status;
-  };
-
-  if (loading) {
-    return (
-      <div className={styles.loadingContainer}>
-        <div className={styles.loadingSpinner}></div>
-        <p className={styles.loadingText}>Cargando...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return null;
-  }
-
-  return (
-    <div className={styles.container} ref={containerRef}>
-      <div className={styles.backgroundOrb1}></div>
-      <div className={styles.backgroundOrb2}></div>
-
-      <div className={styles.header} ref={headerRef}>
-        <div className={styles.headerContent}>
-          <h1 className={styles.title}>
-            Hola, {user.firstName} {user.lastName}
-          </h1>
-          <p className={styles.subtitle}>{user.email}</p>
-        </div>
-        <button onClick={logout} className={styles.logoutButton}>
-          Cerrar Sesión
-        </button>
-      </div>
-
-      <div className={styles.content}>
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>Mis Pedidos</h2>
-
-          {loadingOrders ? (
-            <div className={styles.loadingOrders}>
-              <div className={styles.spinner}></div>
-            </div>
-          ) : orders.length === 0 ? (
-            <div className={styles.emptyState}>
-              <svg
-                width="80"
-                height="80"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-                className={styles.emptyIcon}
-              >
-                <path d="M9 2L7 6M17 2l2 4M3 6h18M5 6l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12" />
-              </svg>
-              <p className={styles.emptyText}>No tienes pedidos aún</p>
-              <Link href="/productos" className={styles.shopButton}>
-                Ir a comprar
+  return <section className="store-section store-prose">
+    <h1>{t("Mi cuenta", "My account")}</h1>
+    {loading ? <p>{t("Cargando…", "Loading…")}</p> : !user
+      ? <Link href="/login" className="store-button">{t("Iniciar sesión", "Sign in")}</Link>
+      : <>
+        <p>{user.firstName} {user.lastName}</p>
+        <button className="store-button" onClick={logout}>{t("Cerrar sesión", "Sign out")}</button>
+        <h2>{t("Mis pedidos", "My orders")}</h2>
+        {error ? <p role="alert">{t("No pudimos cargar tus pedidos.", "We couldn't load your orders.")}</p>
+          : !history ? <p>{t("Cargando…", "Loading…")}</p>
+          : history.orders.length === 0 ? <p>{t("Todavía no tienes pedidos.", "You have no orders yet.")}</p>
+          : <ul className="store-form">
+            {history.orders.map((order) => <li key={order.id} className="store-panel">
+              <h3>{order.orderNumber}</h3>
+              <p>{new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(order.createdAt))}</p>
+              <ul>
+                {order.items.map((line, index) => <li key={index}>{line.quantity} × {line.title ?? t("Producto archivado", "Archived product")}</li>)}
+              </ul>
+              <p>{stateLabel(order.status, locale)} · {stateLabel(order.paymentStatus, locale)}</p>
+              <strong>{formatMoney(order.total, order.currency, locale)}</strong>
+              <Link href={`/rastrear-pedido?order=${encodeURIComponent(order.orderNumber)}`}>
+                {t("Rastrear pedido", "Track order")}
               </Link>
-            </div>
-          ) : (
-            <div className={styles.orders}>
-              {orders.map((order) => (
-                <div key={order.id} className={styles.orderCard}>
-                  <div className={styles.orderHeader}>
-                    <div className={styles.orderInfo}>
-                      <span className={styles.orderNumber}>
-                        {order.orderNumber}
-                      </span>
-                      <span className={styles.orderDate}>
-                        {new Date(order.createdAt).toLocaleDateString("es-MX", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                        })}
-                      </span>
-                    </div>
-                    <div
-                      className={styles.statusBadge}
-                      style={{ backgroundColor: getStatusColor(order.status) }}
-                    >
-                      {getStatusLabel(order.status)}
-                    </div>
-                  </div>
-
-                  <div className={styles.orderItems}>
-                    {order.items.slice(0, 2).map((item, index) => (
-                      <span key={index} className={styles.orderItem}>
-                        {item.product.title} x{item.quantity}
-                      </span>
-                    ))}
-                    {order.items.length > 2 && (
-                      <span className={styles.moreItems}>
-                        +{order.items.length - 2} más
-                      </span>
-                    )}
-                  </div>
-
-                  <div className={styles.orderFooter}>
-                    <span className={styles.orderTotal}>
-                      ${order.total.toFixed(2)} MXN
-                    </span>
-                    <Link
-                      href={`/rastrear-pedido?order=${order.orderNumber}`}
-                      className={styles.viewButton}
-                    >
-                      Ver Detalles
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>Enlaces Rápidos</h2>
-          <div className={styles.quickLinks}>
-            <Link href="/productos" className={styles.quickLink}>
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M9 2L7 6M17 2l2 4M3 6h18M5 6l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12" />
-              </svg>
-              <span>Ir a Productos</span>
-            </Link>
-            <Link href="/rastrear-pedido" className={styles.quickLink}>
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <rect x="1" y="3" width="15" height="13" />
-                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                <circle cx="5.5" cy="18.5" r="2.5" />
-                <circle cx="18.5" cy="18.5" r="2.5" />
-              </svg>
-              <span>Rastrear Pedido</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+            </li>)}
+          </ul>}
+        {history && history.totalPages > 1 && <div className="store-pager">
+          {page > 1 && <button className="store-button" onClick={() => { setPage(page - 1); setHistory(undefined); }}>{t("Anterior", "Previous")}</button>}
+          {page < history.totalPages && <button className="store-button" onClick={() => { setPage(page + 1); setHistory(undefined); }}>{t("Siguiente", "Next")}</button>}
+        </div>}
+      </>}
+  </section>;
 }

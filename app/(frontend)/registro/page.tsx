@@ -1,12 +1,12 @@
-export const revalidate = false;
+import LoginClient from "@/src/components/auth/LoginClient";
+import { getStoreSettings } from "@/src/storefront/server";
+import { language } from "@/src/storefront/i18n";
 
-import RegistroClient from "@/src/components/auth/RegistroClient";
+export async function generateMetadata() {
+  const { locale } = await getStoreSettings();
+  return { title: language(locale)("Crear cuenta", "Create account") };
+}
 
-export const metadata = {
-  title: "Registro | MrV Jerseys",
-  description: "Crea tu cuenta en MrV Jerseys",
-};
-
-export default function RegistroPage() {
-  return <RegistroClient />;
+export default function RegisterPage() {
+  return <LoginClient register />;
 }

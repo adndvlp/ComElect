@@ -1,145 +1,56 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { gsap } from "gsap";
-import styles from "./LoginClient.module.css";
+import { useStorefront } from "@/src/storefront/context";
+import { language } from "@/src/storefront/i18n";
 
-export default function LoginClient() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+export default function LoginClient({ register = false }: { register?: boolean }) {
+  const { locale } = useStorefront();
+  const t = language(locale);
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const action = register ? t("Crear cuenta", "Create account") : t("Iniciar sesión", "Sign in");
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(containerRef.current, {
-        opacity: 0,
-        scale: 0.95,
-        duration: 0.8,
-        ease: "power4.out",
-      });
-
-      // Animar elementos del form uno por uno para mejor control
-      if (formRef.current) {
-        const elements = gsap.utils.toArray(formRef.current.children);
-        gsap.from(elements, {
-          y: 30,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: "power3.out",
-          delay: 0.3,
-          clearProps: "all", // Limpia las propiedades después de la animación
-        });
-      }
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError("");
-
+    setBusy(true);
+    const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      const response = await fetch("/api/users/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const response = await fetch(register ? "/api/users/create" : "/api/users/login", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
       });
-
-      const data = await response.json();
-
       if (!response.ok) {
-        setError(data.error || "Error al iniciar sesión");
+        const result = await response.json();
+        setError(locale === "es-MX" && result.error ? result.error : register
+          ? t("No pudimos crear tu cuenta.", "We couldn't create your account.")
+          : t("Revisa tu correo y contraseña.", "Check your email and password."));
         return;
       }
-
-      // Redirect to account or previous page
-      router.push("/cuenta");
-    } catch (err) {
-      setError("Error de conexión. Intenta de nuevo.");
+      router.push(register ? "/login" : "/cuenta");
+    } catch {
+      setError(t("No hay conexión. Inténtalo otra vez.", "Connection unavailable. Please try again."));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  return (
-    <div className={styles.container} ref={containerRef}>
-      <div className={styles.backgroundOrb1}></div>
-      <div className={styles.backgroundOrb2}></div>
-
-      <div className={styles.content}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>Bienvenido</h1>
-          <p className={styles.subtitle}>Inicia sesión en tu cuenta</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className={styles.form} ref={formRef}>
-          <div className={styles.inputGroup}>
-            <label htmlFor="email" className={styles.label}>
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={styles.input}
-              placeholder="tu@email.com"
-              required
-            />
-          </div>
-
-          <div className={styles.inputGroup}>
-            <label htmlFor="password" className={styles.label}>
-              Contraseña
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={styles.input}
-              placeholder="••••••••"
-              required
-            />
-          </div>
-
-          {error && <div className={styles.error}>{error}</div>}
-
-          <button
-            type="submit"
-            className={styles.submitButton}
-            disabled={loading}
-          >
-            {loading ? (
-              <div className={styles.spinner}></div>
-            ) : (
-              "Iniciar Sesión"
-            )}
-          </button>
-
-          <div className={styles.divider}>
-            <span>o</span>
-          </div>
-
-          <Link href="/registro" className={styles.registerLink}>
-            ¿No tienes cuenta? <strong>Regístrate</strong>
-          </Link>
-
-          <Link href="/productos" className={styles.guestLink}>
-            Continuar como invitado
-          </Link>
-        </form>
-      </div>
-    </div>
-  );
+  return <section className="store-section store-prose">
+    <h1>{action}</h1>
+    <form className="store-form" onSubmit={submit}>
+      {register && <>
+        <label>{t("Nombre", "First name")}<input name="firstName" maxLength={80} autoComplete="given-name" required /></label>
+        <label>{t("Apellidos", "Last name")}<input name="lastName" maxLength={80} autoComplete="family-name" required /></label>
+      </>}
+      <label>{t("Correo electrónico", "Email address")}<input name="email" type="email" maxLength={254} autoComplete="email" required /></label>
+      <label>{t("Contraseña", "Password")}<input name="password" type="password" minLength={register ? 8 : 1}
+        maxLength={128} autoComplete={register ? "new-password" : "current-password"} required /></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="store-button" disabled={busy}>{action}</button>
+    </form>
+    <Link href={register ? "/login" : "/registro"}>{register ? t("Ya tengo cuenta", "I already have an account") : t("Crear cuenta", "Create account")}</Link>
+  </section>;
 }

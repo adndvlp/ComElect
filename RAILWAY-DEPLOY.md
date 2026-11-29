@@ -48,6 +48,10 @@ STRIPE_PUBLISHABLE_KEY=pk_test_xxx
 STRIPE_SECRET_KEY=sk_test_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 
+# Correo para compras invitadas
+SMTP_URL=smtps://usuario:contrasena@smtp.example.com:465
+MAIL_FROM=pedidos@example.com
+
 # Node
 NODE_ENV=production
 ```

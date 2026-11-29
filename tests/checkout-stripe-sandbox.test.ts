@@ -12,7 +12,7 @@ const api = "/api/v1/commerce";
 describe.skipIf(!enabled)("checkout with Stripe sandbox", () => {
   it("charges one synthetic order, reconciles a missed webhook, and frees a canceled reservation", async () => {
     const uri = new URL(process.env.COMMERCE_TEST_DATABASE ?? "");
-    if (uri.hostname !== "127.0.0.1" || !/^\/comelect_f1\w*$/.test(uri.pathname)) {
+    if (uri.hostname !== "127.0.0.1" || !/^\/comelect_f[12]\w*$/.test(uri.pathname)) {
       throw new Error("The smoke test requires a dedicated local database.");
     }
     if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
@@ -22,6 +22,8 @@ describe.skipIf(!enabled)("checkout with Stripe sandbox", () => {
     vi.stubEnv("PAYLOAD_SECRET", "comelect-ci-only-fixture-secret-0000");
     vi.stubEnv("PAYMENT_PROVIDER", "stripe");
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_" + randomUUID());
+    vi.stubEnv("SMTP_URL", "smtp://127.0.0.1:2525");
+    vi.stubEnv("MAIL_FROM", "test@example.invalid");
     const [{ getPayload }, { default: config }, { stripeProvider }, { readCheckout }, { reconcileCheckouts }, quote, checkout] =
       await Promise.all([
         import("payload"), import("../payload.config"), import("../src/commerce/stripe"), import("../src/commerce/store"),

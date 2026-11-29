@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type CartItem, useCart } from "@/src/hooks/useCart";
+import { useStorefront } from "@/src/storefront/context";
+import { language } from "@/src/storefront/i18n";
 import styles from "./CheckoutSuccessClient.module.css";
 
 type OrderStatus = {
@@ -16,6 +18,7 @@ const confirmed = new Set(["paid", "partially_refunded", "refunded"]);
 const final = new Set([...confirmed, "canceled"]);
 
 export default function CheckoutSuccessClient() {
+  const t = language(useStorefront().locale);
   const reference = useSearchParams().get("order");
   const [order, setOrder] = useState<OrderStatus>();
   const [error, setError] = useState(false);
@@ -68,28 +71,28 @@ export default function CheckoutSuccessClient() {
     void removePurchased(reference, purchased).then(() => sessionStorage.removeItem(key)).catch(() => {});
   }, [reference, order, isLoaded, removePurchased]);
 
-  const heading = !reference || error ? "No pudimos consultar el pedido"
-    : order?.paymentStatus === "refunded" ? "Pago reembolsado"
-    : order?.paymentStatus === "partially_refunded" ? "Pago con reembolso parcial"
-    : order?.paymentStatus === "paid" ? "Pago confirmado"
-    : order?.paymentStatus === "canceled" ? "Pago cancelado"
-    : order?.paymentStatus === "failed" ? "Pago rechazado"
-    : "Pago por verificar";
+  const heading = !reference || error ? t("No pudimos consultar el pedido", "We couldn't look up the order")
+    : order?.paymentStatus === "refunded" ? t("Pago reembolsado", "Payment refunded")
+    : order?.paymentStatus === "partially_refunded" ? t("Pago con reembolso parcial", "Payment partially refunded")
+    : order?.paymentStatus === "paid" ? t("Pago confirmado", "Payment confirmed")
+    : order?.paymentStatus === "canceled" ? t("Pago cancelado", "Payment canceled")
+    : order?.paymentStatus === "failed" ? t("Pago rechazado", "Payment declined")
+    : t("Pago por verificar", "Payment verification pending");
 
-  return <main className={styles.container}>
+  return <section className={styles.container}>
     <div className={styles.backgroundOrb1} /><div className={styles.backgroundOrb2} />
     <div className={styles.content}>
       <h1 className={styles.title} aria-live="polite">{heading}</h1>
       {order && <div className={styles.orderInfo}>
-        <span className={styles.orderLabel}>Número de pedido</span>
+        <span className={styles.orderLabel}>{t("Número de pedido", "Order number")}</span>
         <span className={styles.orderNumber}>{order.orderNumber}</span>
       </div>}
       {order && !final.has(order.paymentStatus) && order.paymentStatus !== "failed"
-        && <p className={styles.message}>Puedes consultar de nuevo desde este navegador.</p>}
+        && <p className={styles.message}>{t("Puedes consultar de nuevo desde este navegador.", "You can check the status again from this browser.")}</p>}
       <div className={styles.buttons}>
-        {order?.paymentStatus === "canceled" && <Link href="/checkout" className={styles.primaryButton}>Volver al pago</Link>}
-        <Link href="/productos" className={styles.secondaryButton}>Ver productos</Link>
+        {order?.paymentStatus === "canceled" && <Link href="/checkout" className={styles.primaryButton}>{t("Volver al pago", "Return to checkout")}</Link>}
+        <Link href="/productos" className={styles.secondaryButton}>{t("Ver productos", "Browse products")}</Link>
       </div>
     </div>
-  </main>;
+  </section>;
 }

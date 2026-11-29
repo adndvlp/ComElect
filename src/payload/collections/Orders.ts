@@ -117,6 +117,9 @@ export const Orders: CollectionConfig = {
           relationTo: "products",
           required: true,
         },
+        { name: "variant", type: "relationship", relationTo: "product-variants" },
+        { name: "titleSnapshot", label: "Producto al comprar", type: "text" },
+        { name: "skuSnapshot", label: "SKU al comprar", type: "text" },
         {
           name: "quantity",
           label: "Cantidad",

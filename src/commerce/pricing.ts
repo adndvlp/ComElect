@@ -1,8 +1,13 @@
 import { CommerceError } from "./http";
 import type { CartLine } from "./inputs";
+import type { Currency } from "./money";
+import type { VariantOption } from "./variant-options";
 
 export interface CatalogProduct {
   id: number;
+  variantId?: number;
+  isBase?: boolean;
+  options?: VariantOption[];
   sku: string;
   title: string;
   active: boolean;
@@ -13,6 +18,7 @@ export interface CatalogProduct {
 }
 
 export interface PricingSettings {
+  currency?: Currency;
   shippingMinor: number;
   freeThresholdMinor: number;
   productTaxBps: number;
@@ -39,15 +45,19 @@ function includedTax(gross: number, bps: number) {
 }
 
 export function priceCheckout(items: CartLine[], products: CatalogProduct[], settings: PricingSettings) {
-  const catalog = new Map(products.map((product) => [product.id, product]));
+  const catalog = new Map(products.filter((product) => product.isBase !== false).map((product) => [product.id, product]));
+  const variants = new Map(products.filter((product) => product.variantId).map((product) => [product.variantId, product]));
   const requested = new Map<number, number>();
   const lines = items.map((item) => {
-    const product = catalog.get(item.productId);
-    if (!product?.active) throw new CommerceError(409, "product_unavailable", "El producto ya no está disponible.");
+    const product = item.variantId ? variants.get(item.variantId) : catalog.get(item.productId);
+    if (!product?.active || product.id !== item.productId) {
+      throw new CommerceError(409, "product_unavailable", "El producto o la variante ya no está disponible.");
+    }
 
-    const quantity = (requested.get(product.id) ?? 0) + item.quantity;
+    const stockKey = product.variantId ?? product.id;
+    const quantity = (requested.get(stockKey) ?? 0) + item.quantity;
     if (quantity > product.available) throw new CommerceError(409, "insufficient_stock", "No hay stock suficiente.");
-    requested.set(product.id, quantity);
+    requested.set(stockKey, quantity);
 
     if (item.size && !product.sizes.includes(item.size)) {
       throw new CommerceError(400, "invalid_size", "La talla no está disponible.");
@@ -62,7 +72,9 @@ export function priceCheckout(items: CartLine[], products: CatalogProduct[], set
       throw new CommerceError(400, "invalid_total", "El importe supera el límite admitido.");
     }
     return {
-      ...item, sku: product.sku, title: product.title, priceMinor: product.priceMinor,
+      ...item, ...(product.variantId ? { variantId: product.variantId, isBase: product.isBase ?? true } : {}),
+      ...(product.options?.length ? { options: product.options } : {}),
+      sku: product.sku, title: product.title, priceMinor: product.priceMinor,
       personalizationMinor, totalMinor, taxMinor: includedTax(totalMinor, settings.productTaxBps),
     };
   });
@@ -77,7 +89,7 @@ export function priceCheckout(items: CartLine[], products: CatalogProduct[], set
 
   const shippingTaxMinor = includedTax(shippingMinor, settings.shippingTaxBps);
   return {
-    currency: "MXN" as const, lines, subtotalMinor, shippingMinor, shippingTaxMinor, totalMinor,
+    currency: settings.currency ?? "MXN", lines, subtotalMinor, shippingMinor, shippingTaxMinor, totalMinor,
     taxMinor: lines.reduce((sum, line) => sum + line.taxMinor, shippingTaxMinor),
     productTaxBps: settings.productTaxBps, shippingTaxBps: settings.shippingTaxBps,
   };

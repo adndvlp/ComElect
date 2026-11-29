@@ -1,11 +1,11 @@
-export const revalidate = false;
-
 import CartClient from "@/src/components/cart/CartClient";
+import { getStoreSettings } from "@/src/storefront/server";
+import { language } from "@/src/storefront/i18n";
 
-export const metadata = {
-  title: "Carrito de Compras | MrV Jerseys",
-  description: "Revisa tu carrito de compras y procede al pago",
-};
+export async function generateMetadata() {
+  const { locale } = await getStoreSettings();
+  return { title: language(locale)("Carrito", "Cart") };
+}
 
 export default function CartPage() {
   return <CartClient />;
