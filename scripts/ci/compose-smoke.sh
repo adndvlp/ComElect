@@ -2,7 +2,7 @@
 set -euo pipefail
 
 export POSTGRES_PASSWORD=comelect-compose-ci-fixture
-export PAYLOAD_SECRET=comelect-compose-ci-fixture-secret-0000
+export PAYLOAD_SECRET="$(openssl rand -hex 32)"
 export APP_URL=http://127.0.0.1:3318
 export HOST_PORT=3318
 export STORAGE_DRIVER=local PAYMENT_PROVIDER=none SMTP_URL='' MAIL_FROM=''
@@ -28,7 +28,11 @@ services:
 EOF
 
 compose config --quiet
-compose up --build -d --wait --wait-timeout 180 app
+if [[ ${COMELECT_COMPOSE_USE_EXISTING:-0} == 1 ]]; then
+  compose up --no-build -d --wait --wait-timeout 180 app
+else
+  compose up --build -d --wait --wait-timeout 180 app
+fi
 test "$(compose exec -T app id -u)" != 0
 compose exec -T -e COMELECT_DEMO_SEED=1 app npm run seed:demo
 compose exec -T app node -e "require('node:fs').writeFileSync('/app/data/media/compose-fixture','retained')"

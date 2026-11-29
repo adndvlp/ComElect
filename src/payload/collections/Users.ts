@@ -42,7 +42,7 @@ export const Users: CollectionConfig = {
       type: "text",
       virtual: true,
       access: { read: serverField, update: serverField },
-      admin: { condition: (_data, _siblingData, { user }) => !user },
+      admin: { readOnly: false, condition: (_data, _siblingData, { user }) => !user },
     },
     {
       name: "firstName",

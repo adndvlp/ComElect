@@ -5,7 +5,9 @@ if (!Number.isInteger(base) || base < 1024 || base > 65531) {
 
 export const shopPort = base;
 export const catalogPort = base + 1;
+export const shopBackendPort = base + 2;
+export const catalogBackendPort = base + 3;
 export const controlPort = base + 4;
-export const shopOrigin = `http://127.0.0.1:${shopPort}`;
-export const catalogOrigin = `http://127.0.0.1:${catalogPort}`;
+export const shopOrigin = `https://127.0.0.1:${shopPort}`;
+export const catalogOrigin = `https://127.0.0.1:${catalogPort}`;
 export const controlOrigin = `http://127.0.0.1:${controlPort}`;

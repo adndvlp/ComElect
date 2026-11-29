@@ -1,10 +1,10 @@
 import { createHmac } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { shopOrigin } from "./network.js";
+import { shopBackendPort } from "./network.js";
 
 const key = "sk_test_comelect_fixture";
 const webhookSecret = "whsec_comelect_browser_fixture";
-const callback = shopOrigin + "/api/v1/commerce/webhooks/stripe";
+const callback = `http://127.0.0.1:${shopBackendPort}/api/v1/commerce/webhooks/stripe`;
 
 type Intent = {
   id: string;

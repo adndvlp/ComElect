@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { catalogOrigin, controlOrigin, shopOrigin } from "./network.js";
 import { admin, capture, customer, fillCheckout, selectProduct, signIn, stripeElement, setupCode } from "./support.js";
 
+const sameOrigin = { headers: { Origin: shopOrigin } };
+
 test.describe.configure({ mode: "serial" });
 test.beforeEach(async ({ context }) => {
   await context.route("**/*", (route) => {
@@ -12,7 +14,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("first administrator, settings, catalog and variants", async ({ page }) => {
-  expect((await page.request.get("/api/v1/commerce/export/orders")).status()).toBe(401);
+  expect((await page.request.get("/api/v1/commerce/export/orders", sameOrigin)).status()).toBe(401);
   await page.goto("/admin");
   await expect(page).toHaveURL(/create-first-user/);
   await page.waitForLoadState("networkidle");
@@ -28,19 +30,23 @@ test("first administrator, settings, catalog and variants", async ({ page }) => 
   const registration = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/users/first-register" && response.request().method() === "POST");
   await page.getByRole("button", { name: /crear|create/i }).click();
-  expect((await registration).ok()).toBe(true);
+  const created = await registration;
+  expect(created.ok()).toBe(true);
+  expect((await created.text()).includes(setupCode)).toBe(false);
   await expect(page).toHaveURL(/\/admin\/?$/);
   await capture(page, "admin-dashboard");
-  const catalog = await page.request.get("/api/v1/commerce/export/products?limit=1");
-  expect(catalog.ok()).toBe(true);
+  const cookie = (await page.context().cookies(shopOrigin)).find(({ name }) => name === "payload-token");
+  expect(cookie).toMatchObject({ secure: true, httpOnly: true });
+  const catalog = await page.request.get("/api/v1/commerce/export/products?limit=1", sameOrigin);
+  expect(catalog.status()).toBe(200);
   expect(catalog.headers()["cache-control"]).toBe("no-store");
   const first = await catalog.json();
   expect(first).toMatchObject({ version: 1, resource: "products", items: [{ title: "Cuaderno Marea" }] });
   expect(first.next).toEqual(first.items[0].id);
-  const more = await page.request.get("/api/v1/commerce/export/products?limit=1&after=" + first.next);
+  const more = await page.request.get("/api/v1/commerce/export/products?limit=1&after=" + first.next, sameOrigin);
   expect(await more.json()).toMatchObject({ next: null, items: [{ title: "Taza Bruma" }] });
-  expect((await page.request.get("/api/v1/commerce/export/users")).status()).toBe(404);
-  expect((await page.request.get("/api/v1/commerce/export/orders?limit=101")).status()).toBe(400);
+  expect((await page.request.get("/api/v1/commerce/export/users", sameOrigin)).status()).toBe(404);
+  expect((await page.request.get("/api/v1/commerce/export/orders?limit=101", sameOrigin)).status()).toBe(400);
 
   for (const [path, screenshot, heading] of [
     ["globals/site-settings", "admin-settings", /configuraci|settings/i],
@@ -60,12 +66,12 @@ test("first administrator, settings, catalog and variants", async ({ page }) => 
   await expect(page.getByRole("textbox", { name: /nombre del producto|product name/i })).toHaveValue("Cuaderno Marea");
   await expect(page.getByText(/Cuaderno de 96 hojas/)).toBeVisible();
   await capture(page, "admin-product-edit", [page.locator(".doc-controls__meta")]);
-  const variants = await page.request.get("/api/v1/commerce/export/product-variants");
+  const variants = await page.request.get("/api/v1/commerce/export/product-variants", sameOrigin);
   const variant = (await variants.json()).items.find(({ sku }: { sku: string }) => sku === "DEMO-MAREA-ARCILLA");
   await page.goto("/admin/collections/product-variants/" + variant.id);
   await expect(page.getByRole("textbox", { name: "SKU" })).toHaveValue("DEMO-MAREA-ARCILLA");
   await capture(page, "admin-variant-edit", [page.locator(".doc-controls__meta")]);
-  await expect((await page.request.post("/api/globals/site-settings", { data: {
+  await expect((await page.request.post("/api/globals/site-settings", { ...sameOrigin, data: {
     policies: {
       privacy: "Datos de una tienda de demostración.",
       shipping: "Envíos disponibles en México.",
@@ -80,10 +86,10 @@ test("storefront navigation, search and account in Spanish and English", async (
   for (const locale of ["es-MX", "en-US"]) {
     const en = locale === "en-US";
     if (en) {
-      const login = await page.request.post("/api/users/login", { data: admin });
+      const login = await page.request.post("/api/users/login", { ...sameOrigin, data: admin });
       expect(login.ok()).toBe(true);
-      expect((await page.request.post("/api/globals/site-settings", { data: { region: { locale } } })).ok()).toBe(true);
-      await page.request.post("/api/users/logout");
+      expect((await page.request.post("/api/globals/site-settings", { ...sameOrigin, data: { region: { locale } } })).ok()).toBe(true);
+      await page.request.post("/api/users/logout", sameOrigin);
     }
     for (const [url, name, heading] of [
       ["/", "home", "ComElect"],
@@ -136,12 +142,12 @@ test("storefront navigation, search and account in Spanish and English", async (
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(page.getByText("You have no orders yet.")).toBeVisible();
   await capture(page, "account-empty");
-  expect((await page.request.get("/api/v1/commerce/export/orders")).status()).toBe(403);
-  const adminUsers = await page.request.get("/api/users");
+  expect((await page.request.get("/api/v1/commerce/export/orders", sameOrigin)).status()).toBe(403);
+  const adminUsers = await page.request.get("/api/users", sameOrigin);
   expect((await adminUsers.json()).docs.map(({ email }: { email: string }) => email)).toEqual([customer.email]);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(shopOrigin + "/");
-  expect(await (await page.request.get("/api/users/me")).json()).toEqual({ user: null });
+  expect(await (await page.request.get("/api/users/me", sameOrigin)).json()).toEqual({ user: null });
 });
 
 test("a guest can retry a decline, pay, and open their tracking link on another browser", async ({ page, browser }) => {
@@ -173,7 +179,7 @@ test("a guest can retry a decline, pay, and open their tracking link on another 
 
   const outside = await browser.newPage({
     viewport: page.viewportSize() ?? undefined, timezoneId: "America/Mexico_City", locale: "es-MX",
-    colorScheme: "light", reducedMotion: "reduce",
+    colorScheme: "light", reducedMotion: "reduce", ignoreHTTPSErrors: true,
   });
   try {
     expect((await outside.request.get(new URL("/api/v1/commerce/orders/" + order, page.url()).toString())).status()).toBe(404);
@@ -216,9 +222,9 @@ test("a signed-in buyer sees a pending payment become paid and appear in order h
   await page.goto("/cuenta");
   await expect(page.getByText(/paid|payment confirmed/i).first()).toBeVisible();
   await capture(page, "account-order", [page.locator(".store-panel > h3"), page.locator(".store-panel > p").first()]);
-  await page.request.post("/api/users/logout");
-  expect((await page.request.post("/api/users/login", { data: admin })).ok()).toBe(true);
-  const exports = await page.request.get("/api/v1/commerce/export/orders");
+  await page.request.post("/api/users/logout", sameOrigin);
+  expect((await page.request.post("/api/users/login", { ...sameOrigin, data: admin })).ok()).toBe(true);
+  const exports = await page.request.get("/api/v1/commerce/export/orders", sameOrigin);
   const result = await exports.json();
   expect(result.items).toHaveLength(2);
   for (const item of result.items) {

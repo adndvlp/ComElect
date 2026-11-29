@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const production = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
+  experimental: { turbopackFileSystemCacheForBuild: false },
   async headers() {
     const headers = [
       { key: "Referrer-Policy", value: "no-referrer" },

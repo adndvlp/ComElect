@@ -17,6 +17,8 @@ import * as migration_20260131_004441_simplify_categories from './20260131_00444
 import * as migration_20261129_comelect_checkout from './20261129_comelect_checkout';
 import * as migration_20261130_comelect_generalization from './20261130_comelect_generalization';
 
+import * as migration_20261130_payload_security_schema from './20261130_payload_security_schema';
+
 export const migrations = [
   {
     up: migration_20260123_031639.up,
@@ -105,5 +107,9 @@ export const migrations = [
   {
     ...migration_20261130_comelect_generalization,
     name: '20261130_comelect_generalization',
+  },
+  {
+    ...migration_20261130_payload_security_schema,
+    name: '20261130_payload_security_schema',
   },
 ];

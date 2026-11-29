@@ -5,7 +5,10 @@ RUN npm ci
 
 FROM dependencies AS build
 COPY . .
-RUN npm run build
+RUN npm run build \
+    && mkdir /app/distribution-licenses \
+    && cp THIRD_PARTY_NOTICES.md /app/distribution-licenses/ \
+    && if [ -f LICENSE ]; then cp LICENSE /app/distribution-licenses/; fi
 
 FROM node:24.22.3-bookworm-slim AS production-dependencies
 WORKDIR /app
@@ -18,6 +21,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 MED
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/package.json /app/next.config.ts /app/payload.config.ts /app/payload-types.ts /app/tsconfig.json ./
 COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build /app/distribution-licenses ./licenses
 COPY --from=build /app/public ./public
 COPY --from=build /app/app ./app
 COPY --from=build /app/src ./src

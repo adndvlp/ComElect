@@ -107,11 +107,11 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 DATABASE_URI=postgresql://andresitopacheco@localhost:5432/mrv_ecommerce
 
 # Payload CMS
-PAYLOAD_SECRET=0XbqbrdfT2gPUQIk4lzQwlvG0wOA7dlaf9G45DvgL6Y=
+PAYLOAD_SECRET=
 
 # Stripe
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51SsgTOBcxmp0XVu5u4DudHwksr5bz1DzLErSqqPkJkgWvkaRaAsgDZCoz7UtTRAHbCAdXMbRYTk4WMhZkS9lUUPm00VB2HUFG4
-STRIPE_SECRET_KEY=sk_test_51SsgTOBcxmp0XVu5ngcexC2PjooaOoB5tXJeZXtrLjCCWOC9rSyprgVlX8Fx2WNGd9wmbvRVgUEZNSP4qlrDwGDW00OCeFdZSH
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+STRIPE_SECRET_KEY=
 ```
 
 ### 1.1 Almacenamiento de Imágenes en Cloudflare R2

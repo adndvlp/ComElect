@@ -1,6 +1,6 @@
 {
   "name": "comelect",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -28,33 +28,28 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.975.0",
-    "@gsap/react": "^2.1.2",
-    "@next/env": "16.1.4",
-    "@payloadcms/db-postgres": "^3.73.0",
-    "@payloadcms/next": "^3.73.0",
-    "@payloadcms/plugin-cloud-storage": "^3.73.0",
-    "@payloadcms/richtext-lexical": "^3.73.0",
-    "@payloadcms/translations": "^3.73.0",
-    "@payloadcms/ui": "^3.73.0",
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@next/env": "16.4.6",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/plugin-cloud-storage": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
     "@stripe/react-stripe-js": "^5.4.1",
     "@stripe/stripe-js": "^8.6.4",
-    "conekta": "^7.0.7",
     "graphql": "^16.12.0",
-    "gsap": "^3.14.2",
     "heic-convert": "^2.1.0",
-    "lucide-react": "^0.562.0",
-    "next": "^16.1.4",
+    "next": "16.4.6",
     "nodemailer": "10.6.1",
-    "payload": "^3.73.0",
+    "payload": "3.94.2",
     "pg": "^8.17.2",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "react-hook-form": "^7.71.1",
-    "react-icons": "^5.5.0",
-    "sharp": "^0.34.5",
+    "sharp": "0.35.6",
     "stripe": "^20.2.0",
-    "zod": "^4.3.6",
+    "zod": "4.6.7",
     "zustand": "^5.0.10"
   },
   "devDependencies": {
@@ -72,10 +67,19 @@
     "@vitest/coverage-v8": "4.1.5",
     "eslint": "^9",
     "eslint-config-next": "^15.4.10",
-    "js-yaml": "4.1.1",
+    "js-yaml": "4.3.2",
     "jsdom": "^29.0.2",
     "s3rver": "3.7.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.5"
+  },
+  "overrides": {
+    "@lexical/headless": {
+      "happy-dom": "21.0.4"
+    },
+    "immutable": "4.3.9",
+    "lodash": "4.18.1",
+    "picomatch@2.x": "2.3.2",
+    "source-map-js": "1.2.2"
   }
 }

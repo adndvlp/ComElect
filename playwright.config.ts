@@ -25,6 +25,8 @@ export default defineConfig({
   },
   use: {
     baseURL: shopOrigin,
+    ignoreHTTPSErrors: true,
+    launchOptions: visual || browser === "chromium" ? { args: ["--ignore-certificate-errors"] } : {},
     browserName: visual ? "chromium" : browser,
     locale: "es-MX",
     timezoneId: "America/Mexico_City",
@@ -39,7 +41,7 @@ export default defineConfig({
     ? { name: "mobile", use: { viewport: { width: 390, height: 844 }, hasTouch: true } }
     : { name: "desktop", use: { viewport: { width: 1280, height: 800 } } }],
   webServer: {
-    command: "node_modules/.bin/tsx tests/browser/server.ts",
+    command: "node --import tsx tests/browser/server.ts",
     url: controlOrigin + "/ready",
     reuseExistingServer: false,
     timeout: 120_000,

@@ -1,6 +1,6 @@
 # Matriz de pruebas de ComElect
 
-La suite usa tiendas sintéticas. Playwright inicia dos procesos del mismo build, uno con pagos y correo simulados y otro en modo catálogo. PostgreSQL usa una base nueva por ejecución del navegador. Chromium toma las capturas y las pruebas funcionales se configuran para Chromium, Firefox y WebKit.
+La suite usa tiendas sintéticas. Playwright inicia dos procesos del mismo build, uno con pagos y correo simulados y otro en modo catálogo. PostgreSQL usa una base nueva por ejecución del navegador. La tienda de prueba usa HTTPS local para comprobar las cookies seguras en los tres motores. Chromium toma las capturas y las pruebas funcionales se configuran para Chromium, Firefox y WebKit.
 
 ## Interfaz
 

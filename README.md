@@ -64,4 +64,4 @@ GitHub Actions ejecuta las pruebas de cada commit cuyo asunto contiene `[deploy]
 
 Consulta la [API OpenAPI](docs/openapi.yaml) para las rutas públicas, el checkout y la exportación. La [guía de operación](docs/operations.md) documenta los respaldos, la restauración y las actualizaciones.
 
-La [especificación](SDD-Pochtlan-ComElect.md) describe el alcance y las fases del proyecto.
+La beta admite tarjeta y envíos a México. Los límites y la distribución están en la [guía de la beta](docs/releasing.md). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md) y la [política de seguridad](SECURITY.md).
