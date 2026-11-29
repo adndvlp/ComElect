@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import type { Cart } from "@/payload-types";
 import { useAuth } from "./useAuth";
 
 export interface CartItem {
@@ -11,6 +12,8 @@ export interface CartItem {
   image: string;
   slug: string;
   stock?: number;
+  size?: string;
+  lineId?: string;
   personalization?: {
     type: "standard" | "official";
     name: string;
@@ -21,12 +24,37 @@ export interface CartItem {
 
 const CART_STORAGE_KEY = "mrv-cart";
 
+function storedCart() {
+  try {
+    const saved = localStorage.getItem(CART_STORAGE_KEY);
+    if (!saved) return [];
+    const items: CartItem[] = JSON.parse(saved);
+    if (!Array.isArray(items)) return [];
+    const normalized = items.map((item) => item.lineId ? item : { ...item, lineId: crypto.randomUUID() });
+    if (items.some((item) => !item.lineId)) localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(normalized));
+    return normalized;
+  } catch {
+    return [];
+  }
+}
+
+export function cartLineIdentity(item: CartItem) {
+  const p = item.personalization;
+  return JSON.stringify([item.id, item.size ?? "", p?.type ?? "", p?.name ?? "", p?.number ?? ""]);
+}
+
+export function remainingCart<T extends CartItem>(current: T[], purchased: CartItem[]) {
+  return current.filter((item) => !purchased.some((line) =>
+    line.lineId === item.lineId && cartLineIdentity(line) === cartLineIdentity(item) && line.quantity === item.quantity));
+}
+
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
+    if (authLoading) return;
     const loadCart = async () => {
       setIsLoaded(false);
 
@@ -35,88 +63,47 @@ export function useCart() {
           const res = await fetch("/api/cart");
 
           if (res.ok) {
-            const data = await res.json();
-
-            const dbItems =
-              data.items?.map((item: any) => ({
-                id: String(item.product.id),
-                title: item.product.title || item.product.name,
-                price: item.product.price,
-                quantity: item.quantity,
-                image: item.product.images?.[0]?.image?.url,
-                slug: item.product.slug,
-                personalization: item.personalization?.type
-                  ? {
-                      type: item.personalization.type,
-                      name: item.personalization.name || "",
-                      number: item.personalization.number || "",
-                      price: item.personalization.price || 0,
-                    }
-                  : undefined,
-              })) || [];
-
-            setItems(dbItems);
-
-            const localCart = localStorage.getItem(CART_STORAGE_KEY);
-            if (localCart) {
-              const localItems = JSON.parse(localCart);
-              if (localItems.length > 0) {
-                const combined = [...dbItems];
-                localItems.forEach((localItem: CartItem) => {
-                  const existingIndex = combined.findIndex(
-                    (item) => item.id === localItem.id,
-                  );
-                  if (existingIndex >= 0) {
-                    combined[existingIndex].quantity += localItem.quantity;
-                  } else {
-                    combined.push(localItem);
-                  }
-                });
-                setItems(combined);
-                await syncCart(combined);
-                localStorage.removeItem(CART_STORAGE_KEY);
+            const data: Pick<Cart, "items"> = await res.json();
+            const dbItems = (data.items ?? []).flatMap(({ product, id, quantity, size, personalization }): CartItem[] => {
+              if (typeof product !== "object" || !product?.isActive) return [];
+              const image = product.images?.[0]?.image;
+              return [{
+                lineId: id ?? undefined, id: String(product.id), title: product.title, price: product.price,
+                quantity, size: size ?? undefined, image: (typeof image === "object" && image?.url) || "",
+                slug: product.slug, stock: product.stock,
+                personalization: personalization?.type ? {
+                  type: personalization.type, name: personalization.name ?? "", number: personalization.number ?? "",
+                  price: personalization.price ?? 0,
+                } : undefined,
+              }];
+            });
+            const localItems = storedCart();
+            const combined = [...dbItems];
+            for (const local of localItems) {
+              const existing = combined.findIndex((line) => cartLineIdentity(line) === cartLineIdentity(local));
+              if (existing < 0) combined.push(local);
+              else if (combined[existing].lineId !== local.lineId) {
+                combined[existing] = { ...local, quantity: combined[existing].quantity + local.quantity };
               }
             }
-
-            setIsLoaded(true);
-            window.dispatchEvent(new Event("cart-updated"));
+            setItems(combined);
+            if (localItems.length && await syncCart(combined)) localStorage.removeItem(CART_STORAGE_KEY);
           } else {
-            const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-            if (savedCart) {
-              try {
-                setItems(JSON.parse(savedCart));
-              } catch (error) {
-                console.error("Error loading cart from localStorage:", error);
-              }
-            }
-            setIsLoaded(true);
-            window.dispatchEvent(new Event("cart-updated"));
+            setItems(storedCart());
           }
         } else {
-          const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-          if (savedCart) {
-            try {
-              setItems(JSON.parse(savedCart));
-            } catch (error) {
-              console.error("Error loading cart:", error);
-            }
-          }
-          setIsLoaded(true);
-          window.dispatchEvent(new Event("cart-updated"));
+          setItems(storedCart());
         }
-      } catch (error) {
-        console.error("Error cargando carrito:", error);
-        const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-        if (savedCart) {
-          setItems(JSON.parse(savedCart));
-        }
+      } catch {
+        setItems(storedCart());
+      } finally {
         setIsLoaded(true);
         window.dispatchEvent(new Event("cart-updated"));
       }
     };
 
     loadCart();
-  }, [user]);
+  }, [user, authLoading]);
 
   const syncCart = async (newItems: CartItem[]) => {
     if (user) {
@@ -126,8 +113,10 @@ export function useCart() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             items: newItems.map((item) => ({
+              id: item.lineId,
               product: Number(item.id),
               quantity: item.quantity,
+              size: item.size,
               personalization: item.personalization || undefined,
             })),
           }),
@@ -138,14 +127,16 @@ export function useCart() {
         }
 
         window.dispatchEvent(new Event("cart-updated"));
-      } catch (error) {
-        console.error("Error sincronizando carrito:", error);
+        return true;
+      } catch {
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(newItems));
         window.dispatchEvent(new Event("cart-updated"));
+        return false;
       }
     } else {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(newItems));
       window.dispatchEvent(new Event("cart-updated"));
+      return true;
     }
   };
 
@@ -155,21 +146,13 @@ export function useCart() {
   ) => {
     const newItems = [...items];
 
-    const existingItem = newItems.find((i) => {
-      if (i.id !== item.id) return false;
-      if (!i.personalization && !item.personalization) return true;
-      if (!i.personalization || !item.personalization) return false;
-      return (
-        i.personalization.type === item.personalization.type &&
-        i.personalization.name === item.personalization.name &&
-        i.personalization.number === item.personalization.number
-      );
-    });
+    const incoming = { ...item, quantity, lineId: crypto.randomUUID() };
+    const existing = newItems.findIndex((line) => cartLineIdentity(line) === cartLineIdentity(incoming));
 
-    if (existingItem) {
-      existingItem.quantity += quantity;
+    if (existing >= 0) {
+      newItems[existing] = { ...incoming, quantity: newItems[existing].quantity + quantity };
     } else {
-      newItems.push({ ...item, quantity });
+      newItems.push(incoming);
     }
 
     setItems(newItems);
@@ -183,20 +166,37 @@ export function useCart() {
     }
 
     const newItems = items.map((item) =>
-      item.id === id ? { ...item, quantity } : item,
+      (item.lineId ?? cartLineIdentity(item)) === id ? { ...item, quantity, lineId: crypto.randomUUID() } : item,
     );
     setItems(newItems);
     await syncCart(newItems);
   };
 
   const removeItem = async (id: string) => {
-    const index = items.findIndex((item) => item.id === id);
+    const index = items.findIndex((item) => (item.lineId ?? cartLineIdentity(item)) === id);
     if (index === -1) return;
     const newItems = [...items];
     newItems.splice(index, 1);
     setItems(newItems);
     await syncCart(newItems);
   };
+
+  const removePurchased = useCallback(async (reference: string, purchased: CartItem[]) => {
+    if (user) {
+      const response = await fetch("/api/cart/settle", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference, items: purchased.map(({ id, lineId, quantity, size, personalization }) => ({
+          product: Number(id), id: lineId, quantity, size, personalization,
+        })) }),
+      });
+      if (!response.ok) throw new Error("No pudimos actualizar el carrito.");
+    } else {
+      const remaining = remainingCart(storedCart(), purchased);
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(remaining));
+      setItems(remaining);
+    }
+    window.dispatchEvent(new Event("cart-updated"));
+  }, [user]);
 
   const clearCart = async () => {
     setItems([]);
@@ -257,6 +257,7 @@ export function useCart() {
     updateQuantity,
     removeItem,
     clearCart,
+    removePurchased,
     itemCount: getItemCount(),
     subtotal: getSubtotal(),
     getTotal,

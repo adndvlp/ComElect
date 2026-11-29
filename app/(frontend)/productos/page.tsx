@@ -3,6 +3,8 @@ import { getPayload } from "payload";
 import config from "@payload-config";
 import CatalogClient from "@/src/components/catalog/CatalogClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Catalogo de Jerseys | MrV Jerseys",
   description:
@@ -15,6 +17,7 @@ async function CatalogContent() {
   const [productsData, categoriesData] = await Promise.all([
     payload.find({
       collection: "products",
+      overrideAccess: false,
       where: { isActive: { equals: true } },
       limit: 50,
       sort: "-createdAt",
@@ -22,6 +25,7 @@ async function CatalogContent() {
     }),
     payload.find({
       collection: "categories",
+      overrideAccess: false,
       limit: 100,
       sort: "name",
     }),

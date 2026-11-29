@@ -5,8 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { gsap } from "gsap";
 import { FaPaintBrush, FaFutbol } from "react-icons/fa";
-import { useCart } from "@/src/hooks/useCart";
+import { cartLineIdentity, useCart, type CartItem } from "@/src/hooks/useCart";
 import styles from "./CartClient.module.css";
+
+const lineKey = (item: CartItem) => item.lineId ?? cartLineIdentity(item);
 
 export default function CartClient() {
   const { isLoaded, items, updateQuantity, removeItem, itemCount, subtotal } =
@@ -108,7 +110,7 @@ export default function CartClient() {
     const itemElements = itemsRef.current?.querySelectorAll(
       `.${styles.cartItem}`,
     );
-    const itemIndex = items.findIndex((item) => item.id === id);
+    const itemIndex = items.findIndex((item) => lineKey(item) === id);
 
     if (itemElements && itemElements[itemIndex]) {
       gsap.to(itemElements[itemIndex], {
@@ -127,7 +129,7 @@ export default function CartClient() {
     const itemElements = itemsRef.current?.querySelectorAll(
       `.${styles.cartItem}`,
     );
-    const itemIndex = items.findIndex((item) => item.id === id);
+    const itemIndex = items.findIndex((item) => lineKey(item) === id);
 
     if (itemElements && itemElements[itemIndex]) {
       gsap.to(itemElements[itemIndex], {
@@ -199,7 +201,7 @@ export default function CartClient() {
           {/* Cart Items */}
           <div className={styles.itemsSection} ref={itemsRef}>
             {items.map((item) => (
-              <div key={item.id} className={styles.cartItem}>
+              <div key={lineKey(item)} className={styles.cartItem}>
                 <Link
                   href={`/productos/${item.slug}`}
                   className={styles.itemImageLink}
@@ -220,6 +222,7 @@ export default function CartClient() {
                 >
                   <div className={styles.itemDetails}>
                     <h3 className={styles.itemTitle}>{item.title}</h3>
+                    {item.size && <p>Talla {item.size}</p>}
                     {item.personalization && (
                       <div className={styles.personalizationInfo}>
                         <span className={styles.personalizationBadge}>
@@ -259,7 +262,7 @@ export default function CartClient() {
                     <button
                       className={styles.quantityButton}
                       onClick={() =>
-                        handleUpdateQuantity(item.id, item.quantity - 1)
+                        handleUpdateQuantity(lineKey(item), item.quantity - 1)
                       }
                       aria-label="Disminuir cantidad"
                     >
@@ -278,7 +281,7 @@ export default function CartClient() {
                     <button
                       className={styles.quantityButton}
                       onClick={() =>
-                        handleUpdateQuantity(item.id, item.quantity + 1)
+                        handleUpdateQuantity(lineKey(item), item.quantity + 1)
                       }
                       aria-label="Aumentar cantidad"
                     >
@@ -306,7 +309,7 @@ export default function CartClient() {
 
                   <button
                     className={styles.removeButton}
-                    onClick={() => handleRemoveItem(item.id)}
+                    onClick={() => handleRemoveItem(lineKey(item))}
                     aria-label="Eliminar producto"
                   >
                     <svg

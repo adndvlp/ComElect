@@ -1,92 +1,49 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getPayload } from "payload";
+import { NextResponse } from "next/server";
+import { AuthenticationError, getPayload, LockedAuth } from "payload";
+import { z } from "zod";
 import config from "@/payload.config";
+import { CommerceError, readBody, readJSON, respond } from "@/src/commerce/http";
 
-export async function POST(req: NextRequest) {
-  try {
-    const contentType = req.headers.get("content-type") || "";
-    let email: string;
-    let password: string;
+const credentials = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  password: z.string().min(1).max(128),
+});
 
-    // Handle multipart/form-data (from Payload admin or forms)
-    if (contentType.includes("multipart/form-data")) {
-      const formData = await req.formData();
-      const payloadData = formData.get("_payload");
-
-      if (typeof payloadData === "string") {
-        const parsed = JSON.parse(payloadData);
-        email = parsed.email;
-        password = parsed.password;
-      } else {
-        return NextResponse.json(
-          { error: "Datos de formulario inválidos" },
-          { status: 400 },
-        );
+export async function POST(request: Request) {
+  return respond(async () => {
+    const contentType = request.headers.get("content-type") ?? "";
+    const multipart = contentType.startsWith("multipart/form-data");
+    let data;
+    if (multipart) {
+      const body = await readBody(request, 12_288);
+      let parsed: unknown;
+      try {
+        const form = await new Response(new Uint8Array(body), { headers: { "Content-Type": contentType } }).formData();
+        const raw = form.get("_payload");
+        parsed = typeof raw === "string" ? JSON.parse(raw) : null;
+      } catch {
+        throw new CommerceError(400, "invalid_login", "Revisa tus datos de acceso.");
       }
+      data = credentials.parse(parsed);
+    } else {
+      data = await readJSON(request, credentials, 4096);
     }
-    // Handle application/json
-    else if (contentType.includes("application/json")) {
-      const body = await req.json();
-      email = body.email;
-      password = body.password;
-    }
-    // Unsupported content type
-    else {
-      return NextResponse.json(
-        { error: "Content-Type no soportado" },
-        { status: 400 },
-      );
-    }
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email y contraseña son requeridos" },
-        { status: 400 },
-      );
-    }
-
     const payload = await getPayload({ config });
-
-    // Login with Payload
-    const result = await payload.login({
-      collection: "users",
-      data: { email, password },
-    });
-
-    if (!result.token || !result.user) {
-      return NextResponse.json(
-        { error: "Credenciales inválidas" },
-        { status: 401 },
-      );
+    const denied = new CommerceError(401, "invalid_login", "Correo o contraseña incorrectos.");
+    let result;
+    try {
+      result = await payload.login({ collection: "users", data, overrideAccess: false });
+    } catch (error) {
+      if (error instanceof AuthenticationError || error instanceof LockedAuth) throw denied;
+      throw error;
     }
-
-    // Create response with token in cookie
-    const response = NextResponse.json({
-      success: true,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        role: result.user.role,
-      },
-    });
-
-    // Set HTTP-only cookie
+    if (!result.token || !result.user || (multipart && result.user.role === "customer")) throw denied;
+    const { id, email, firstName, lastName, role } = result.user;
+    const response = NextResponse.json({ success: true, user: { id, email, firstName, lastName, role } });
     response.cookies.set("payload-token", result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: "/",
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
+      maxAge: Math.max(0, (result.exp ?? 0) - Math.floor(Date.now() / 1000)),
     });
-
     return response;
-  } catch (error: any) {
-    console.error("Login error:", error);
-    return NextResponse.json(
-      { error: error.message || "Error al iniciar sesión" },
-      { status: 500 },
-    );
-  }
+  });
 }

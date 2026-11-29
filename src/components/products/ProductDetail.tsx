@@ -556,6 +556,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             : "/api/media/file/front.jpeg",
         slug: product.slug,
         stock: product.stock,
+        size: selectedSize || undefined,
         personalization: personalizationData,
       },
       quantity,

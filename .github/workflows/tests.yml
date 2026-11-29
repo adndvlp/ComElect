@@ -39,6 +39,15 @@ jobs:
     needs: select
     if: ${{ needs.select.outputs.commits != '[]' }}
     runs-on: ubuntu-24.04
+    env:
+      PAYLOAD_SECRET: comelect-ci-only-fixture-secret-0000
+      APP_URL: http://localhost:3000
+      PAYMENT_PROVIDER: none
+      R2_ENDPOINT: http://127.0.0.1:9000
+      R2_BUCKET: comelect-ci
+      R2_ACCESS_KEY_ID: comelect-ci
+      R2_SECRET_ACCESS_KEY: comelect-ci
+      NEXT_TELEMETRY_DISABLED: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -67,27 +76,21 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - name: Migrate the test database
+        env:
+          DATABASE_URI: postgresql://comelect_ci:comelect-ci-local@127.0.0.1:${{ job.services.postgres.ports[5432] }}/comelect_ci
+        run: |
+          printf 'DATABASE_URI=%s\n' "$DATABASE_URI" >> "$GITHUB_ENV"
+          npm run migrate
       - name: Run tests
         run: |
           mkdir -p "$RUNNER_TEMP/test-results"
-          npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
+          COMMERCE_TEST_DATABASE="$DATABASE_URI" npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
       - run: npm run typecheck
       - name: Lint CI scripts
         run: npm run lint -- scripts/ci
-      - name: Build against a clean test database
-        env:
-          DATABASE_URI: postgresql://comelect_ci:comelect-ci-local@127.0.0.1:${{ job.services.postgres.ports[5432] }}/comelect_ci
-          PAYLOAD_SECRET: comelect-ci-only-demo-secret
-          STRIPE_SECRET_KEY: sk_test_comelect_ci_fixture
-          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_comelect_ci_fixture
-          R2_ENDPOINT: http://127.0.0.1:9000
-          R2_BUCKET: comelect-ci
-          R2_ACCESS_KEY_ID: comelect-ci
-          R2_SECRET_ACCESS_KEY: comelect-ci
-          NEXT_TELEMETRY_DISABLED: "1"
-        run: |
-          npm run migrate
-          npm run build
+      - name: Build against the migrated test database
+        run: npm run build
       - name: Upload test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

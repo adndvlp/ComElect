@@ -17,7 +17,7 @@
     "generate:types": "payload generate:types",
     "migrate:create": "payload migrate:create",
     "migrate": "payload migrate",
-    "stripe:webhooks": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",
+    "stripe:webhooks": "stripe listen --events payment_intent.succeeded,payment_intent.processing,payment_intent.payment_failed,payment_intent.canceled,charge.refunded --forward-to localhost:3000/api/v1/commerce/webhooks/stripe",
     "sync:stripe": "tsx scripts/sync-stripe-products.ts",
     "test": "vitest run",
     "test:ci": "node --test scripts/ci/*.test.mjs && vitest run",
@@ -52,6 +52,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",

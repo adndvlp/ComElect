@@ -1,10 +1,12 @@
 import type { GlobalConfig } from "payload";
+import { isStaff } from "../access";
 
 export const AboutPage: GlobalConfig = {
   slug: "about-page",
   label: "Página Nosotros",
   access: {
     read: () => true,
+    update: isStaff,
   },
   fields: [
     {

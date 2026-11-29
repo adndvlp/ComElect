@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import CheckoutSuccessClient from "@/src/components/checkout/CheckoutSuccessClient";
 
 export const metadata = {
-  title: "Compra Exitosa | MrV Jerseys",
-  description: "Tu pedido ha sido procesado exitosamente",
+  title: "Estado del pedido | MrV Jerseys",
+  description: "Consulta el estado del pago de tu pedido",
 };
 
 function SuccessContent() {

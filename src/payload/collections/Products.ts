@@ -1,6 +1,5 @@
-import { CollectionConfig } from "payload";
-import { syncStripeProduct } from "../hooks/syncStripeProduct";
-import { isAdmin } from "../access";
+import type { CollectionConfig } from "payload";
+import { isAdmin, isStaff, serverField, staffAccess } from "../access";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -13,14 +12,12 @@ export const Products: CollectionConfig = {
     defaultColumns: ["title", "price", "stock", "isActive"],
   },
   access: {
-    read: () => true,
-    create: isAdmin,
-    update: isAdmin,
+    read: ({ req: { user } }) => user?.role === "admin" || user?.role === "editor"
+      ? true : { isActive: { equals: true } },
+    create: isStaff,
+    update: isStaff,
     delete: isAdmin,
-    admin: ({ req: { user } }) => !!user && user.role === "admin",
-  },
-  hooks: {
-    afterChange: [syncStripeProduct],
+    admin: isStaff,
   },
   fields: [
     {
@@ -108,6 +105,8 @@ export const Products: CollectionConfig = {
       required: true,
       defaultValue: 0,
       min: 0,
+      validate: (value: number | null | undefined) =>
+        value == null || (Number.isInteger(value) && value >= 0 && value <= 2147483647) || "Usa un stock entero y no negativo.",
       admin: {
         position: "sidebar",
       },
@@ -221,6 +220,7 @@ export const Products: CollectionConfig = {
       name: "stripeProductId",
       label: "ID Producto Stripe",
       type: "text",
+      access: { read: staffAccess, create: serverField, update: serverField },
       admin: {
         position: "sidebar",
         description: "ID del producto en Stripe",
@@ -231,6 +231,7 @@ export const Products: CollectionConfig = {
       name: "stripePriceId",
       label: "ID Precio Stripe",
       type: "text",
+      access: { read: staffAccess, create: serverField, update: serverField },
       admin: {
         position: "sidebar",
         description: "ID del precio en Stripe",

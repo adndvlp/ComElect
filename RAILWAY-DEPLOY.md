@@ -32,18 +32,19 @@ En la pestaña **"Variables"** del servicio de la app, agrega:
 DATABASE_URI=${{Postgres.DATABASE_URL}}
 
 # Site URL (Railway te da un dominio automático)
-NEXT_PUBLIC_SITE_URL=https://tu-app.up.railway.app
+APP_URL=https://tu-app.up.railway.app
 
 # Payload CMS
 PAYLOAD_SECRET=tu-secret-super-seguro-aqui-min-32-chars
 
-# Stripe (producción)
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
+# Stripe (producción). Usa PAYMENT_PROVIDER=none para iniciar sin cobros.
+PAYMENT_PROVIDER=stripe
+STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 STRIPE_SECRET_KEY=sk_live_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 
 # O Stripe (test)
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_xxx
+STRIPE_PUBLISHABLE_KEY=pk_test_xxx
 STRIPE_SECRET_KEY=sk_test_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 
@@ -65,26 +66,24 @@ Railway debería detectar automáticamente, pero si no:
 1. Ve a **"Settings"** → **"Domains"**
 2. Click en **"Generate Domain"** (Railway te da uno gratis)
 3. O conecta tu dominio custom
-4. Actualiza `NEXT_PUBLIC_SITE_URL` con el nuevo dominio
+4. Actualiza `APP_URL` con el nuevo dominio HTTPS
 
 ### 7. Webhooks de Stripe (Después del deploy)
 
 1. Ve a [Stripe Dashboard → Webhooks](https://dashboard.stripe.com/webhooks)
 2. Click **"Add endpoint"**
-3. URL: `https://tu-app.up.railway.app/api/webhooks/stripe`
+3. URL: `https://tu-app.up.railway.app/api/v1/commerce/webhooks/stripe`
 4. Eventos a escuchar:
    - `payment_intent.succeeded`
    - `payment_intent.payment_failed`
-   - `charge.succeeded`
+   - `payment_intent.processing`
+   - `payment_intent.canceled`
+   - `charge.refunded`
 5. Copia el **Signing Secret** y actualiza `STRIPE_WEBHOOK_SECRET`
 
 ### 8. Migraciones de Base de Datos
 
-Las migraciones se ejecutan automáticamente en build:
-
-```json
-"build": "payload migrate && next build"
-```
+Ejecuta `npm run migrate` en la base del entorno antes de arrancar la nueva versión.
 
 Si necesitas ejecutarlas manualmente:
 
@@ -96,9 +95,17 @@ Si necesitas ejecutarlas manualmente:
 
 Después del primer deploy:
 
-1. Ve a `https://tu-app.up.railway.app/admin`
-2. Crea tu cuenta de administrador
-3. Ya puedes acceder al CMS
+1. Genera un código aleatorio con `openssl rand -hex 32` y configura `BOOTSTRAP_CODE`. Configura `BOOTSTRAP_EXPIRES_AT` con la fecha y hora UTC de vencimiento en formato ISO 8601.
+2. Ve a `https://tu-app.up.railway.app/admin` y crea la primera cuenta con ese código.
+3. Retira las dos variables de instalación tras crear la cuenta.
+
+### Checkout y reservas
+
+Los importes de catálogo y envío ya incluyen el IVA aplicable. El valor inicial es 16 % para la venta ordinaria en México y para el envío que cobra la misma tienda como parte de esa venta. El valor del envío se muestra por separado. Confirma que la operación de la tienda corresponde a ese caso y cambia las tasas desde Ajustes del sitio cuando aplique otra regla. [LIVA, artículos 1 y 12](https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf), [LFPC, artículo 7 Bis](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf#page=3).
+
+La reserva dura 60 minutos por defecto. El proceso web consulta las reservas vencidas cada minuto. Cuando Stripe sigue procesando, el pedido muestra «Pago por verificar» y conserva sus unidades reservadas.
+
+El CI simula Stripe para probar el webhook, los reintentos y la concurrencia con PostgreSQL. Para verificar un cobro y una cancelación en el sandbox, apunta `COMMERCE_TEST_DATABASE` a una base local desechable con las migraciones ya ejecutadas y carga las claves `sk_test_` y `pk_test_` en el entorno. Ejecuta `STRIPE_SANDBOX_SMOKE=1 npm test -- tests/checkout-stripe-sandbox.test.ts`. [Tarjetas y métodos de prueba de Stripe](https://docs.stripe.com/testing).
 
 ## 🔧 Problemas Comunes
 

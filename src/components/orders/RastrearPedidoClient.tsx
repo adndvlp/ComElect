@@ -1,56 +1,27 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { gsap } from "gsap";
+import { useState } from "react";
 import styles from "./RastrearPedidoClient.module.css";
 
 interface Order {
-  id: string;
   orderNumber: string;
   status: string;
   paymentStatus: string;
   total: number;
   createdAt: string;
   items: Array<{
-    product: {
-      title: string;
-    };
+    title: string;
     quantity: number;
     price: number;
   }>;
-  shippingAddress: {
-    street: string;
-    city: string;
-    state: string;
-    zipCode: string;
-    country: string;
-  };
   trackingNumber?: string;
 }
 
 export default function RastrearPedidoClient() {
   const [orderNumber, setOrderNumber] = useState("");
-  const [email, setEmail] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const resultRef = useRef<HTMLDivElement>(null);
-
-  // Animations disabled to prevent content from disappearing
-  // useEffect(() => {
-  //   if (containerRef.current) {
-  //     gsap.from(containerRef.current.children, {
-  //       y: 50,
-  //       opacity: 0,
-  //       duration: 0.8,
-  //       stagger: 0.2,
-  //       ease: "power3.out",
-  //     });
-  //   }
-  // }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +33,7 @@ export default function RastrearPedidoClient() {
       const response = await fetch("/api/track-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderNumber, email }),
+        body: JSON.stringify({ orderNumber }),
       });
 
       const data = await response.json();
@@ -74,18 +45,7 @@ export default function RastrearPedidoClient() {
 
       setOrder(data.order);
 
-      // Animation disabled to prevent content from disappearing
-      // setTimeout(() => {
-      //   if (resultRef.current) {
-      //     gsap.from(resultRef.current, {
-      //       scale: 0.9,
-      //       opacity: 0,
-      //       duration: 0.8,
-      //       ease: "power4.out",
-      //     });
-      //   }
-      // }, 100);
-    } catch (err) {
+    } catch {
       setError("Error al consultar el pedido. Intenta de nuevo.");
     } finally {
       setLoading(false);
@@ -119,7 +79,7 @@ export default function RastrearPedidoClient() {
   };
 
   return (
-    <div className={styles.container} ref={containerRef}>
+    <div className={styles.container}>
       <div className={styles.backgroundOrb1}></div>
       <div className={styles.backgroundOrb2}></div>
       <div className={styles.backgroundOrb3}></div>
@@ -127,12 +87,12 @@ export default function RastrearPedidoClient() {
       <div className={styles.header}>
         <h1 className={styles.title}>Rastrear Pedido</h1>
         <p className={styles.subtitle}>
-          Ingresa tu número de pedido y email para consultar el estado
+          Consulta con tu cuenta o desde el navegador que usaste para comprar.
         </p>
       </div>
 
       <div className={styles.content}>
-        <form onSubmit={handleSubmit} className={styles.form} ref={formRef}>
+        <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.inputGroup}>
             <label htmlFor="orderNumber" className={styles.label}>
               Número de Pedido
@@ -144,21 +104,6 @@ export default function RastrearPedidoClient() {
               onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
               className={styles.input}
               placeholder="ORD-1234567890-ABC123"
-              required
-            />
-          </div>
-
-          <div className={styles.inputGroup}>
-            <label htmlFor="email" className={styles.label}>
-              Email de Compra
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={styles.input}
-              placeholder="tu@email.com"
               required
             />
           </div>
@@ -175,7 +120,7 @@ export default function RastrearPedidoClient() {
         </form>
 
         {order && (
-          <div className={styles.result} ref={resultRef}>
+          <div className={styles.result}>
             <div className={styles.orderHeader}>
               <div className={styles.orderInfo}>
                 <h2 className={styles.orderNumber}>{order.orderNumber}</h2>
@@ -207,12 +152,12 @@ export default function RastrearPedidoClient() {
               </div>
 
               <div
-                className={`${styles.timelineItem} ${["paid", "processing", "shipped", "delivered"].includes(order.status) ? styles.completed : ""}`}
+                className={`${styles.timelineItem} ${["paid", "partially_refunded"].includes(order.paymentStatus) ? styles.completed : ""}`}
               >
                 <div className={styles.timelineCircle}></div>
                 <div className={styles.timelineContent}>
-                  <h4>Pago Confirmado</h4>
-                  <p>El pago ha sido verificado exitosamente</p>
+                  <h4>Pago</h4>
+                  <p>{["paid", "partially_refunded"].includes(order.paymentStatus) ? "Confirmado" : getStatusLabel(order.paymentStatus)}</p>
                 </div>
               </div>
 
@@ -260,7 +205,7 @@ export default function RastrearPedidoClient() {
                   <div key={index} className={styles.item}>
                     <div className={styles.itemInfo}>
                       <span className={styles.itemName}>
-                        {item.product.title}
+                        {item.title}
                       </span>
                       <span className={styles.itemQuantity}>
                         x{item.quantity}
@@ -280,17 +225,6 @@ export default function RastrearPedidoClient() {
                 </span>
               </div>
 
-              <div className={styles.shippingAddress}>
-                <h4 className={styles.addressTitle}>Dirección de Envío</h4>
-                <p>
-                  {order.shippingAddress.street}
-                  <br />
-                  {order.shippingAddress.city}, {order.shippingAddress.state}
-                  <br />
-                  {order.shippingAddress.zipCode},{" "}
-                  {order.shippingAddress.country}
-                </p>
-              </div>
             </div>
           </div>
         )}

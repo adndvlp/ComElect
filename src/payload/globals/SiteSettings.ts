@@ -1,11 +1,15 @@
 import type { GlobalConfig } from "payload";
+import { isAdmin } from "../access";
+
+const validateTaxRate = (value: number | null | undefined) =>
+  value == null || (Number.isInteger(value) && value >= 0 && value <= 10000) || "Usa puntos base entre 0 y 10000.";
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   label: "Configuración del Sitio",
   access: {
     read: () => true,
-    update: ({ req: { user } }) => !!user,
+    update: isAdmin,
   },
   fields: [
     {
@@ -104,6 +108,20 @@ export const SiteSettings: GlobalConfig = {
         {
           label: "Envío y Pagos",
           fields: [
+            {
+              name: "commerce",
+              type: "group",
+              label: "Reservas e impuestos incluidos",
+              fields: [
+                { name: "reservationMinutes", type: "number", label: "Reserva (minutos)", min: 1, max: 1440, defaultValue: 60,
+                  validate: (value: number | null | undefined) =>
+                    value == null || (Number.isInteger(value) && value >= 1 && value <= 1440) || "Usa entre 1 y 1440 minutos." },
+                { name: "productTaxBps", type: "number", label: "IVA de productos (1% = 100)", min: 0, max: 10000, defaultValue: 1600,
+                  validate: validateTaxRate },
+                { name: "shippingTaxBps", type: "number", label: "IVA de envío (1% = 100)", min: 0, max: 10000, defaultValue: 1600,
+                  validate: validateTaxRate },
+              ],
+            },
             {
               name: "shipping",
               type: "group",

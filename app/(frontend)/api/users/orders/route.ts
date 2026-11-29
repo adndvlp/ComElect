@@ -1,45 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getPayload } from "payload";
-import config from "@/payload.config";
+import type { NextRequest } from "next/server";
+import { CommerceError, respond } from "@/src/commerce/http";
+import { commerceBuyer } from "@/src/commerce/session";
 
-export async function GET(req: NextRequest) {
-  try {
-    const token = req.cookies.get("payload-token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-    }
-
-    const payload = await getPayload({ config });
-
-    // Get current user
-    const { user } = await payload.auth({ headers: req.headers });
-
-    if (!user) {
-      return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-    }
-
-    // Fetch user's orders
+export async function GET(request: NextRequest) {
+  return respond(async () => {
+    const { payload, buyer } = await commerceBuyer(request);
+    const user = buyer?.user;
+    if (!user) throw new CommerceError(401, "unauthenticated", "Inicia sesión.");
     const orders = await payload.find({
-      collection: "orders",
-      where: {
-        customer: {
-          equals: user.id,
-        },
-      },
-      depth: 2,
-      sort: "-createdAt",
+      collection: "orders", overrideAccess: false, user, where: { customer: { equals: user.id } },
+      depth: 1, sort: "-createdAt",
+      select: { orderNumber: true, items: true, total: true, paymentStatus: true, status: true, trackingNumber: true, createdAt: true },
     });
-
-    return NextResponse.json({
-      success: true,
-      orders: orders.docs,
-    });
-  } catch (error: any) {
-    console.error("Error fetching orders:", error);
-    return NextResponse.json(
-      { error: error.message || "Error al obtener las órdenes" },
-      { status: 500 },
-    );
-  }
+    return Response.json({ success: true, orders: orders.docs });
+  });
 }

@@ -1,77 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@/payload.config";
+import { PUBLIC_REGISTRATION } from "@/src/commerce/bootstrap";
+import { CommerceError, readJSON, respond } from "@/src/commerce/http";
+import { registrationInput } from "@/src/commerce/inputs";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { email, password, firstName, lastName, role } = await req.json();
-
-    if (!email || !password || !firstName || !lastName) {
-      return NextResponse.json(
-        { error: "Todos los campos son requeridos" },
-        { status: 400 },
-      );
-    }
-
-    if (password.length < 8) {
-      return NextResponse.json(
-        { error: "La contrasena debe tener al menos 8 caracteres" },
-        { status: 400 },
-      );
-    }
-
-    if (!email.includes("@")) {
-      return NextResponse.json(
-        { error: "Email invalido" },
-        { status: 400 },
-      );
-    }
-
+export async function POST(request: Request) {
+  return respond(async () => {
+    const data = await readJSON(request, registrationInput, 4096);
     const payload = await getPayload({ config });
+    const admins = await payload.count({ collection: "users", where: { role: { equals: "admin" } } });
+    if (!admins.totalDocs) throw new CommerceError(503, "store_setup_required", "La tienda está en instalación.");
 
-    // Check if user already exists
-    const existingUsers = await payload.find({
-      collection: "users",
-      where: {
-        email: {
-          equals: email.toLowerCase(),
-        },
-      },
+    const accounts = await payload.count({ collection: "users", where: { email: { equals: data.email } } });
+    if (accounts.totalDocs) throw new CommerceError(409, "account_exists", "Este email ya está registrado.");
+
+    const user = await payload.create({
+      collection: "users", context: { [PUBLIC_REGISTRATION]: true }, overrideAccess: true,
+      data: { ...data, role: "customer" },
+      select: { email: true, firstName: true, lastName: true },
     });
-
-    if (existingUsers.docs.length > 0) {
-      return NextResponse.json(
-        { error: "Este email ya está registrado" },
-        { status: 400 },
-      );
-    }
-
-    // Create user
-    const newUser = await payload.create({
-      collection: "users",
-      data: {
-        email: email.toLowerCase(),
-        password,
-        firstName,
-        lastName,
-        role: role || "customer",
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      user: {
-        id: newUser.id,
-        email: newUser.email,
-        firstName: newUser.firstName,
-        lastName: newUser.lastName,
-      },
-    });
-  } catch (error: any) {
-    console.error("Create user error:", error);
-    return NextResponse.json(
-      { error: error.message || "Error al crear la cuenta" },
-      { status: 500 },
-    );
-  }
+    return Response.json({ success: true, user }, { status: 201 });
+  });
 }

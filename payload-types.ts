@@ -136,9 +136,10 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  setupCode?: string | null;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'customer';
+  role: 'admin' | 'editor' | 'customer';
   stripeCustomerId?: string | null;
   addresses?:
     | {
@@ -362,6 +363,7 @@ export interface Order {
   items: {
     product: number | Product;
     quantity: number;
+    size?: string | null;
     /**
      * Precio en el momento de la compra
      */
@@ -378,7 +380,21 @@ export interface Order {
   shipping: number;
   tax: number;
   total: number;
+  currency?: string | null;
+  totalMinor?: number | null;
+  priceSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  requiresPaymentReview?: boolean | null;
   shippingAddress: {
+    recipient?: string | null;
+    phone?: string | null;
     street: string;
     city: string;
     state: string;
@@ -393,7 +409,15 @@ export interface Order {
     country?: string | null;
   };
   status: 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
-  paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
+  paymentStatus:
+    | 'pending'
+    | 'processing'
+    | 'paid'
+    | 'completed'
+    | 'failed'
+    | 'canceled'
+    | 'partially_refunded'
+    | 'refunded';
   stripePaymentIntentId?: string | null;
   trackingNumber?: string | null;
   notes?: string | null;
@@ -519,6 +543,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  setupCode?: T;
   firstName?: T;
   lastName?: T;
   role?: T;
@@ -625,6 +650,7 @@ export interface OrdersSelect<T extends boolean = true> {
     | {
         product?: T;
         quantity?: T;
+        size?: T;
         price?: T;
         personalization?:
           | T
@@ -640,9 +666,15 @@ export interface OrdersSelect<T extends boolean = true> {
   shipping?: T;
   tax?: T;
   total?: T;
+  currency?: T;
+  totalMinor?: T;
+  priceSnapshot?: T;
+  requiresPaymentReview?: T;
   shippingAddress?:
     | T
     | {
+        recipient?: T;
+        phone?: T;
         street?: T;
         city?: T;
         state?: T;
@@ -804,6 +836,11 @@ export interface SiteSetting {
     phone?: string | null;
     address?: string | null;
   };
+  commerce?: {
+    reservationMinutes?: number | null;
+    productTaxBps?: number | null;
+    shippingTaxBps?: number | null;
+  };
   shipping: {
     /**
      * Costo fijo de envío en pesos mexicanos
@@ -927,6 +964,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         email?: T;
         phone?: T;
         address?: T;
+      };
+  commerce?:
+    | T
+    | {
+        reservationMinutes?: T;
+        productTaxBps?: T;
+        shippingTaxBps?: T;
       };
   shipping?:
     | T

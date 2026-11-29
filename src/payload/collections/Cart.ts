@@ -15,23 +15,9 @@ export const Cart: CollectionConfig = {
         },
       };
     },
-    create: ({ req: { user } }) => !!user,
-    update: ({ req: { user } }) => {
-      if (!user) return false;
-      return {
-        user: {
-          equals: user.id,
-        },
-      };
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false;
-      return {
-        user: {
-          equals: user.id,
-        },
-      };
-    },
+    create: () => false,
+    update: () => false,
+    delete: () => false,
   },
   fields: [
     {

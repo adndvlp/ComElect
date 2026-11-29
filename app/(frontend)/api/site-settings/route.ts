@@ -8,16 +8,17 @@ export async function GET() {
 
     const settings = await payload.findGlobal({
       slug: "site-settings",
+      overrideAccess: false,
+      select: { shipping: true },
     });
 
     return NextResponse.json({
       shipping: {
-        cost: settings.shipping?.cost || 150,
-        freeShippingThreshold: settings.shipping?.freeShippingThreshold || 0,
+        cost: settings.shipping?.cost ?? 150,
+        freeShippingThreshold: settings.shipping?.freeShippingThreshold ?? 0,
       },
     });
-  } catch (error) {
-    console.error("Error fetching site settings:", error);
+  } catch {
     // Return defaults if error
     return NextResponse.json({
       shipping: {

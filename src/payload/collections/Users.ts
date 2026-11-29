@@ -1,5 +1,6 @@
-import { CollectionConfig } from "payload";
-import { isAdmin, isAdminOrSelf } from "../access";
+import type { CollectionConfig } from "payload";
+import { protectUserCreation } from "@/src/commerce/bootstrap";
+import { adminField, isAdmin, isAdminOrSelf, isStaff, serverField } from "../access";
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -9,14 +10,14 @@ export const Users: CollectionConfig = {
   },
   auth: {
     useAPIKey: true,
+    cookies: { sameSite: "Lax", secure: process.env.NODE_ENV === "production" },
   },
   admin: {
     useAsTitle: "email",
-    hidden: ({ user }: any) => !user || user.role !== "admin",
+    hidden: ({ user }) => user?.role !== "admin",
   },
   access: {
-    // Crear: cualquiera puede registrarse
-    create: () => true,
+    create: isAdmin,
     // Leer: el admin ve todo, los clientes solo su propia info
     read: ({ req: { user } }) => {
       if (!user) return false;
@@ -31,10 +32,18 @@ export const Users: CollectionConfig = {
     update: isAdminOrSelf,
     // Eliminar: solo admin
     delete: isAdmin,
-    // Panel admin: solo admin
-    admin: ({ req: { user } }) => !!user && user.role === "admin",
+    admin: isStaff,
   },
+  hooks: { beforeValidate: [protectUserCreation] },
   fields: [
+    {
+      name: "setupCode",
+      label: "Código de instalación",
+      type: "text",
+      virtual: true,
+      access: { read: serverField, update: serverField },
+      admin: { condition: (_data, _siblingData, { user }) => !user },
+    },
     {
       name: "firstName",
       label: "Nombre",
@@ -53,8 +62,10 @@ export const Users: CollectionConfig = {
       type: "select",
       required: true,
       defaultValue: "customer",
+      access: { create: adminField, update: adminField },
       options: [
         { label: "Administrador", value: "admin" },
+        { label: "Editor", value: "editor" },
         { label: "Cliente", value: "customer" },
       ],
     },
@@ -62,6 +73,7 @@ export const Users: CollectionConfig = {
       name: "stripeCustomerId",
       label: "ID Cliente Stripe",
       type: "text",
+      access: { read: adminField, create: serverField, update: serverField },
       admin: {
         position: "sidebar",
       },

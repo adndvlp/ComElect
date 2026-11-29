@@ -12,6 +12,7 @@ export async function generateMetadata({
   const payload = await getPayload({ config });
   const { docs } = await payload.find({
     collection: "products",
+    overrideAccess: false,
     where: { slug: { equals: slug } },
     limit: 1,
   });
@@ -47,6 +48,7 @@ export default async function ProductPage({
   const payload = await getPayload({ config });
   const { docs } = await payload.find({
     collection: "products",
+    overrideAccess: false,
     where: { slug: { equals: slug } },
     limit: 1,
     depth: 2,

@@ -1,583 +1,179 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import {
-  Elements,
-  PaymentElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
-import styles from "./CheckoutClient.module.css";
+import { useAuth } from "@/src/hooks/useAuth";
 import { useCart } from "@/src/hooks/useCart";
+import type { CheckoutQuote } from "@/src/commerce/pricing";
+import styles from "./CheckoutClient.module.css";
 
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
-);
+type Quote = CheckoutQuote & { id: string };
+type Payment = { reference: string; clientSecret?: string; publishableKey?: string };
+type ApiError = { code?: string; message?: string };
 
-interface CheckoutFormProps {
-  clientSecret: string;
-  user?: any;
-  items: any[];
-  clearCart: () => Promise<void>;
-}
+const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", currencyDisplay: "code" });
+const format = (amountMinor: number) => money.format(amountMinor / 100);
 
-function CheckoutForm({
-  clientSecret,
-  user,
-  items,
-  clearCart,
-}: CheckoutFormProps) {
+function PaymentForm({ reference, total }: { reference: string; total: string }) {
   const stripe = useStripe();
   const elements = useElements();
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [message, setMessage] = useState("");
-  const [step, setStep] = useState(1);
-
-  // Form data
-  const [formData, setFormData] = useState({
-    email: user?.email || "",
-    firstName: user?.firstName || "",
-    lastName: user?.lastName || "",
-    phone: "",
-    street: "",
-    city: "",
-    state: "",
-    zipCode: "",
-    country: "México",
-  });
-
-  const formRef = useRef<HTMLFormElement>(null);
-
-  // Auto-fill user data if logged in
-  useEffect(() => {
-    if (user) {
-      setFormData((prev) => ({
-        ...prev,
-        email: user.email || prev.email,
-        firstName: user.firstName || prev.firstName,
-        lastName: user.lastName || prev.lastName,
-      }));
-    }
-  }, [user]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const validateStep1 = () => {
-    return (
-      formData.email &&
-      formData.firstName &&
-      formData.lastName &&
-      formData.phone
-    );
-  };
-
-  const validateStep2 = () => {
-    return (
-      formData.street &&
-      formData.city &&
-      formData.state &&
-      formData.zipCode &&
-      formData.country
-    );
-  };
-
-  const handleNextStep = () => {
-    if (step === 1 && validateStep1()) {
-      setStep(2);
-      // Animation disabled to prevent content from disappearing
-      // gsap.from(`.${styles.step}`, {
-      //   x: 100,
-      //   opacity: 0,
-      //   duration: 0.5,
-      //   ease: "power3.out",
-      // });
-    } else if (step === 2 && validateStep2()) {
-      setStep(3);
-      // Animation disabled to prevent content from disappearing
-      // gsap.from(`.${styles.step}`, {
-      //   x: 100,
-      //   opacity: 0,
-      //   duration: 0.5,
-      //   ease: "power3.out",
-      // });
-    }
-  };
-
-  const handlePrevStep = () => {
-    if (step > 1) {
-      setStep(step - 1);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!stripe || !elements) {
-      return;
-    }
-
-    if (items.length === 0) {
-      setMessage("El carrito está vacío");
-      return;
-    }
-
-    setIsProcessing(true);
-    setMessage("");
-
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function pay(event: FormEvent) {
+    event.preventDefault();
+    if (!stripe || !elements || busy) return;
+    setBusy(true);
+    setError("");
+    const returnUrl = new URL("/checkout/success", window.location.origin);
+    returnUrl.searchParams.set("order", reference);
     try {
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: `${window.location.origin}/checkout/success`,
-          payment_method_data: {
-            billing_details: {
-              name: `${formData.firstName} ${formData.lastName}`,
-              email: formData.email,
-              phone: formData.phone,
-              address: {
-                line1: formData.street,
-                city: formData.city,
-                state: formData.state,
-                postal_code: formData.zipCode,
-                country: "MX",
-              },
-            },
-          },
-        },
-        redirect: "if_required",
+      const result = await stripe.confirmPayment({
+        elements, confirmParams: { return_url: returnUrl.toString() }, redirect: "if_required",
       });
-
-      if (error) {
-        setMessage(error.message || "Ocurrió un error al procesar el pago");
-      } else if (paymentIntent && paymentIntent.status === "succeeded") {
-        // Create order in database
-        const orderRes = await fetch("/api/orders/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            paymentIntentId: paymentIntent.id,
-            cartItems: items,
-            ...formData,
-          }),
-        });
-
-        const orderData = await orderRes.json();
-
-        if (!orderRes.ok) {
-          setMessage(orderData.error || "Error al crear la orden");
-          return;
-        }
-
-        // Clear cart after successful order creation
-        await clearCart();
-
-        // Redirect to success page
-        window.location.href = `/checkout/success?payment_intent=${paymentIntent.id}&order=${orderData.orderNumber}`;
+      if (result.error) {
+        setError(result.error.message ?? "Revisa tus datos de pago e inténtalo de nuevo.");
+        return;
       }
-    } catch (err) {
-      setMessage("Error inesperado. Por favor intenta de nuevo.");
+      window.location.assign(returnUrl);
+    } catch {
+      setError("No pudimos comunicar el resultado del pago.");
     } finally {
-      setIsProcessing(false);
+      setBusy(false);
     }
-  };
+  }
 
-  return (
-    <form onSubmit={handleSubmit} className={styles.form} ref={formRef}>
-      <div className={styles.progressBar}>
-        <div
-          className={`${styles.progressStep} ${step >= 1 ? styles.active : ""}`}
-        >
-          <div className={styles.stepCircle}>1</div>
-          <span className={styles.stepLabel}>Información</span>
-        </div>
-        <div className={styles.progressLine}></div>
-        <div
-          className={`${styles.progressStep} ${step >= 2 ? styles.active : ""}`}
-        >
-          <div className={styles.stepCircle}>2</div>
-          <span className={styles.stepLabel}>Dirección</span>
-        </div>
-        <div className={styles.progressLine}></div>
-        <div
-          className={`${styles.progressStep} ${step >= 3 ? styles.active : ""}`}
-        >
-          <div className={styles.stepCircle}>3</div>
-          <span className={styles.stepLabel}>Pago</span>
-        </div>
-      </div>
-
-      {/* Step 1: Contact Information */}
-      {step === 1 && (
-        <div className={styles.step}>
-          <h2 className={styles.stepTitle}>Información de Contacto</h2>
-
-          <div className={styles.inputGroup}>
-            <label htmlFor="email" className={styles.label}>
-              Email *
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              className={styles.input}
-              required
-              placeholder="tu@email.com"
-            />
-          </div>
-
-          <div className={styles.row}>
-            <div className={styles.inputGroup}>
-              <label htmlFor="firstName" className={styles.label}>
-                Nombre *
-              </label>
-              <input
-                id="firstName"
-                name="firstName"
-                type="text"
-                value={formData.firstName}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                placeholder="Juan"
-              />
-            </div>
-
-            <div className={styles.inputGroup}>
-              <label htmlFor="lastName" className={styles.label}>
-                Apellido *
-              </label>
-              <input
-                id="lastName"
-                name="lastName"
-                type="text"
-                value={formData.lastName}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                placeholder="Pérez"
-              />
-            </div>
-          </div>
-
-          <div className={styles.inputGroup}>
-            <label htmlFor="phone" className={styles.label}>
-              Teléfono *
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-              className={styles.input}
-              required
-              placeholder="+52 123 456 7890"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleNextStep}
-            className={styles.nextButton}
-            disabled={!validateStep1()}
-          >
-            Continuar a Dirección
-          </button>
-        </div>
-      )}
-
-      {/* Step 2: Shipping Address */}
-      {step === 2 && (
-        <div className={styles.step}>
-          <h2 className={styles.stepTitle}>Dirección de Envío</h2>
-
-          <div className={styles.inputGroup}>
-            <label htmlFor="street" className={styles.label}>
-              Calle y Número *
-            </label>
-            <input
-              id="street"
-              name="street"
-              type="text"
-              value={formData.street}
-              onChange={handleChange}
-              className={styles.input}
-              required
-              placeholder="Av. Insurgentes 123"
-            />
-          </div>
-
-          <div className={styles.row}>
-            <div className={styles.inputGroup}>
-              <label htmlFor="city" className={styles.label}>
-                Ciudad *
-              </label>
-              <input
-                id="city"
-                name="city"
-                type="text"
-                value={formData.city}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                placeholder="CDMX"
-              />
-            </div>
-
-            <div className={styles.inputGroup}>
-              <label htmlFor="state" className={styles.label}>
-                Estado *
-              </label>
-              <input
-                id="state"
-                name="state"
-                type="text"
-                value={formData.state}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                placeholder="Ciudad de México"
-              />
-            </div>
-          </div>
-
-          <div className={styles.row}>
-            <div className={styles.inputGroup}>
-              <label htmlFor="zipCode" className={styles.label}>
-                Código Postal *
-              </label>
-              <input
-                id="zipCode"
-                name="zipCode"
-                type="text"
-                value={formData.zipCode}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                placeholder="01000"
-              />
-            </div>
-
-            <div className={styles.inputGroup}>
-              <label htmlFor="country" className={styles.label}>
-                País *
-              </label>
-              <input
-                id="country"
-                name="country"
-                type="text"
-                value={formData.country}
-                onChange={handleChange}
-                className={styles.input}
-                required
-                readOnly
-              />
-            </div>
-          </div>
-
-          <div className={styles.buttonRow}>
-            <button
-              type="button"
-              onClick={handlePrevStep}
-              className={styles.backButton}
-            >
-              Atrás
-            </button>
-            <button
-              type="button"
-              onClick={handleNextStep}
-              className={styles.nextButton}
-              disabled={!validateStep2()}
-            >
-              Continuar a Pago
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step 3: Payment */}
-      {step === 3 && (
-        <div className={styles.step}>
-          <h2 className={styles.stepTitle}>Información de Pago</h2>
-
-          <div className={styles.paymentElement}>
-            <PaymentElement />
-          </div>
-
-          {message && <div className={styles.errorMessage}>{message}</div>}
-
-          <div className={styles.buttonRow}>
-            <button
-              type="button"
-              onClick={handlePrevStep}
-              className={styles.backButton}
-              disabled={isProcessing}
-            >
-              Atrás
-            </button>
-            <button
-              type="submit"
-              className={styles.submitButton}
-              disabled={
-                isProcessing || !stripe || !elements || items.length === 0
-              }
-            >
-              {isProcessing ? (
-                <div className={styles.spinner}></div>
-              ) : (
-                "Pagar Ahora"
-              )}
-            </button>
-          </div>
-        </div>
-      )}
-    </form>
-  );
+  return <form onSubmit={pay}>
+    <div className={styles.paymentElement}><PaymentElement /></div>
+    {error && <p role="alert" className={styles.errorMessage}>{error}</p>}
+    <button className={styles.submitButton} disabled={!stripe || !elements || busy}>
+      {busy ? "Procesando…" : `Pagar ${total}`}
+    </button>
+    {error && <p><Link href={`/checkout/success?order=${reference}`}>Consultar estado del pedido</Link></p>}
+  </form>;
 }
 
+const contactFields = [
+  { name: "firstName", label: "Nombre", autoComplete: "given-name", maxLength: 80 },
+  { name: "lastName", label: "Apellidos", autoComplete: "family-name", maxLength: 80 },
+  { name: "email", label: "Correo electrónico", type: "email", autoComplete: "email", maxLength: 254 },
+  { name: "phone", label: "Teléfono", type: "tel", autoComplete: "tel", maxLength: 30 },
+  { name: "street", label: "Calle, número y colonia", autoComplete: "street-address", maxLength: 180 },
+  { name: "city", label: "Ciudad o municipio", autoComplete: "address-level2", maxLength: 80 },
+  { name: "state", label: "Estado", autoComplete: "address-level1", maxLength: 80 },
+  { name: "zipCode", label: "Código postal", autoComplete: "postal-code", pattern: "[0-9]{5}", maxLength: 5 },
+] as const;
+
 export default function CheckoutClient() {
-  const [clientSecret, setClientSecret] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { items, isLoaded, clearCart } = useCart();
-  const [settings, setSettings] = useState<any>(null);
+  const { items, isLoaded } = useCart();
+  const { user } = useAuth();
+  const [contact, setContact] = useState<Record<string, string>>({});
+  const [quote, setQuote] = useState<Quote>();
+  const [payment, setPayment] = useState<Payment>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const attempt = useRef<{ key: string; purchased: typeof items }>(null);
+  const stripe = useMemo(() => payment?.publishableKey ? loadStripe(payment.publishableKey) : null, [payment?.publishableKey]);
 
-  // Load site settings
-  useEffect(() => {
-    fetch("/api/site-settings")
-      .then((res) => res.json())
-      .then((data) => setSettings(data))
-      .catch(() => {
-        setSettings({
-          shipping: { cost: 150, freeShippingThreshold: 0 },
-        });
+  async function getQuote(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/commerce/checkout/quote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items.map(({ id, quantity, size, personalization }) => ({
+          productId: Number(id), quantity, size, personalization,
+        })) }),
       });
-  }, []);
-
-  useEffect(() => {
-    // Check if user is logged in
-    fetch("/api/users/me")
-      .then((res) => res.json())
-      .then((data) => setUser(data.user))
-      .catch(() => setUser(null));
-  }, []);
-
-  useEffect(() => {
-    // Wait for cart to load before creating payment intent
-    if (!isLoaded) {
-      return;
+      const data: Quote & ApiError = await response.json();
+      if (!response.ok) throw new Error(data.message ?? "No pudimos calcular el total.");
+      attempt.current = { key: crypto.randomUUID(), purchased: items };
+      setQuote(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No pudimos calcular el total.");
+    } finally {
+      setBusy(false);
     }
+  }
 
-    // Resetear error cuando items cambie
-    setError(null);
-
-    if (items.length === 0) {
-      setError("No hay productos en el carrito");
-      return;
-    }
-
-    fetch("/api/create-payment-intent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: items,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.error) {
-          setError(data.error);
-          setLoading(false);
-          return;
+  async function continueToPayment() {
+    if (!quote || !attempt.current) return;
+    setBusy(true);
+    setError("");
+    const { key, purchased } = attempt.current;
+    try {
+      const response = await fetch("/api/v1/commerce/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify({
+          quoteId: quote.id, firstName: contact.firstName ?? user?.firstName,
+          lastName: contact.lastName ?? user?.lastName, email: contact.email ?? user?.email, phone: contact.phone,
+          address: { street: contact.street, city: contact.city, state: contact.state, zipCode: contact.zipCode, country: "MX" },
+        }),
+      });
+      const data: Payment & ApiError = await response.json();
+      if (!response.ok) {
+        if (["quote_expired", "quote_changed", "insufficient_stock", "product_unavailable", "checkout_conflict"].includes(data.code ?? "")) {
+          setQuote(undefined);
         }
-        setClientSecret(data.clientSecret);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError("Error al crear el pago");
-        setLoading(false);
-      });
-  }, [items, isLoaded]);
-
-  if (loading) {
-    return (
-      <div className={styles.loadingContainer}>
-        <div className={styles.loadingSpinner}></div>
-        <p className={styles.loadingText}>Preparando checkout...</p>
-      </div>
-    );
+        throw new Error(data.message ?? "No pudimos iniciar el pago.");
+      }
+      sessionStorage.setItem(`comelect:purchase:${data.reference}`, JSON.stringify(purchased));
+      setPayment(data);
+      if (!data.clientSecret) window.location.assign(`/checkout/success?order=${data.reference}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No pudimos iniciar el pago.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (error || !clientSecret) {
-    return (
-      <div className={styles.errorContainer}>
-        <h2>Error al inicializar el pago</h2>
-        <p>{error || "Por favor, intenta de nuevo más tarde."}</p>
-        <button
-          onClick={() => (window.location.href = "/carrito")}
-          className={styles.errorButton}
-        >
-          Volver al Carrito
-        </button>
-      </div>
-    );
-  }
+  if (!isLoaded) return <div className={styles.loadingContainer}>Cargando carrito…</div>;
+  if (!items.length && !quote) return <div className={styles.errorContainer}>
+    <h1>Tu carrito está vacío</h1>
+    <Link className={styles.errorButton} href="/productos">Ver productos</Link>
+  </div>;
 
-  const options = {
-    clientSecret,
-    locale: "es" as const,
-    appearance: {
-      theme: "night" as const,
-      variables: {
-        colorPrimary: "#FF0000",
-        colorBackground: "#1A1A1A",
-        colorText: "#FFFFFF",
-        colorDanger: "#C41E3A",
-        fontFamily: "system-ui, sans-serif",
-        borderRadius: "8px",
-      },
-    },
-  };
-
-  return (
-    <div className={styles.container} ref={containerRef}>
-      <div className={styles.backgroundOrb1}></div>
-      <div className={styles.backgroundOrb2}></div>
-
-      <div className={styles.header}>
-        <h1 className={styles.title}>Finalizar Compra</h1>
-        <p className={styles.subtitle}>Completa tu pedido de forma segura</p>
-      </div>
-
-      <div
-        className={styles.content}
-        style={{ position: "relative", zIndex: 10 }}
-      >
-        {clientSecret ? (
-          <Elements stripe={stripePromise} options={options} key={clientSecret}>
-            <CheckoutForm
-              clientSecret={clientSecret}
-              user={user}
-              items={items}
-              clearCart={clearCart}
-            />
-          </Elements>
-        ) : (
-          <div style={{ color: "white", textAlign: "center", padding: "2rem" }}>
-            <p>Esperando configuración de pago...</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return <main className={styles.container}>
+    <div className={styles.backgroundOrb1} /><div className={styles.backgroundOrb2} />
+    <header className={styles.header}><h1 className={styles.title}>Finalizar compra</h1></header>
+    <div className={styles.content}><div className={styles.form}>
+      {!quote ? <form onSubmit={getQuote}>
+        <h2 className={styles.stepTitle}>Datos de contacto y de envío</h2>
+        {contactFields.map((field) => {
+          const { name, label, ...input } = field;
+          const initial = name === "email" || name === "firstName" || name === "lastName" ? user?.[name] : "";
+          return <div className={styles.inputGroup} key={name}>
+            <label className={styles.label} htmlFor={name}>{label}</label>
+            <input {...input} name={name} id={name} className={styles.input}
+              value={contact[name] ?? initial ?? ""} onChange={(e) => setContact({ ...contact, [name]: e.target.value })}
+              readOnly={name === "email" && !!user} required />
+          </div>;
+        })}
+        <p>Envío a México</p>
+        <button className={styles.nextButton} disabled={busy}>{busy ? "Calculando…" : "Revisar total"}</button>
+      </form> : <>
+        <h2 className={styles.stepTitle}>Resumen del pedido</h2>
+        <ul>{quote.lines.map((line, index) => <li key={index}>
+          {line.quantity} × {line.title}{line.size ? ` · Talla ${line.size}` : ""} · {format(line.totalMinor)}
+        </li>)}</ul>
+        <dl className={styles.breakdown}>
+          <dt>Productos</dt><dd>{format(quote.subtotalMinor)}</dd>
+          <dt>Envío</dt><dd>{format(quote.shippingMinor)}</dd>
+          {quote.taxMinor > 0 && <><dt>Impuestos incluidos</dt><dd>{format(quote.taxMinor)}</dd></>}
+          <dt><strong>Total</strong></dt><dd><strong>{format(quote.totalMinor)}</strong></dd>
+        </dl>
+        {payment?.clientSecret && stripe ? <Elements stripe={stripe} options={{ clientSecret: payment.clientSecret }}>
+          <PaymentForm reference={payment.reference} total={format(quote.totalMinor)} />
+        </Elements> : <div className={styles.buttonRow}>
+          <button className={styles.backButton} disabled={busy} onClick={() => setQuote(undefined)}>Volver</button>
+          <button className={styles.submitButton} disabled={busy || !!payment} onClick={continueToPayment}>
+            {busy ? "Preparando pago…" : "Continuar al pago"}
+          </button>
+        </div>}
+      </>}
+      {error && <p role="alert" className={styles.errorMessage}>{error}</p>}
+    </div></div>
+  </main>;
 }

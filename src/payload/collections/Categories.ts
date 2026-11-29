@@ -1,5 +1,5 @@
 import { CollectionConfig } from "payload";
-import { isAdmin } from "../access";
+import { isAdmin, isStaff } from "../access";
 
 export const Categories: CollectionConfig = {
   slug: "categories",
@@ -12,10 +12,10 @@ export const Categories: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: isAdmin,
-    update: isAdmin,
+    create: isStaff,
+    update: isStaff,
     delete: isAdmin,
-    admin: ({ req: { user } }) => !!user && user.role === "admin",
+    admin: isStaff,
   },
   fields: [
     {

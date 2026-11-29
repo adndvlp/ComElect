@@ -1,5 +1,13 @@
-import { CollectionConfig } from "payload";
-import { isAdmin } from "../access";
+import { APIError, type CollectionConfig, type Field } from "payload";
+import { isStaff, serverField, staffAccess } from "../access";
+
+const fulfillmentFields = new Set(["status", "trackingNumber", "notes"]);
+const fulfillmentTransitions: Record<string, string[]> = {
+  pending: ["processing", "cancelled"],
+  paid: ["processing", "cancelled"],
+  processing: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+};
 
 export const Orders: CollectionConfig = {
   slug: "orders",
@@ -9,12 +17,12 @@ export const Orders: CollectionConfig = {
   },
   admin: {
     useAsTitle: "orderNumber",
-    defaultColumns: ["orderNumber", "customer", "total", "status", "createdAt"],
+    defaultColumns: ["orderNumber", "customer", "total", "paymentStatus", "requiresPaymentReview"],
   },
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false;
-      if (user.role === "admin") return true;
+      if (user.role === "admin" || user.role === "editor") return true;
       // Los clientes solo pueden ver sus propios pedidos
       return {
         customer: {
@@ -22,12 +30,23 @@ export const Orders: CollectionConfig = {
         },
       };
     },
-    create: () => true, // Cualquiera puede crear un pedido (checkout)
-    update: isAdmin,
-    delete: isAdmin,
-    admin: ({ req: { user } }) => !!user && user.role === "admin",
+    create: () => false,
+    update: isStaff,
+    delete: () => false,
+    admin: isStaff,
   },
-  fields: [
+  hooks: {
+    beforeChange: [({ data, originalDoc, operation }) => {
+      if (operation !== "update" || data.status == null || data.status === originalDoc.status) return data;
+      if (!["paid", "partially_refunded"].includes(originalDoc.paymentStatus)
+        || originalDoc.requiresPaymentReview
+        || !fulfillmentTransitions[originalDoc.status]?.includes(data.status)) {
+        throw new APIError("El pedido no admite ese cambio de preparación.", 400);
+      }
+      return data;
+    }],
+  },
+  fields: ([
     {
       name: "orderNumber",
       label: "Número de Pedido",
@@ -105,6 +124,7 @@ export const Orders: CollectionConfig = {
           required: true,
           min: 1,
         },
+        { name: "size", label: "Talla", type: "text" },
         {
           name: "price",
           label: "Precio",
@@ -161,11 +181,17 @@ export const Orders: CollectionConfig = {
       type: "number",
       required: true,
     },
+    { name: "currency", label: "Moneda", type: "text", defaultValue: "MXN" },
+    { name: "totalMinor", label: "Total en unidades menores", type: "number" },
+    { name: "priceSnapshot", type: "json", admin: { hidden: true }, access: { read: staffAccess } },
+    { name: "requiresPaymentReview", label: "Pago por verificar", type: "checkbox", defaultValue: false },
     {
       name: "shippingAddress",
       label: "Dirección de Envío",
       type: "group",
       fields: [
+        { name: "recipient", label: "Destinatario", type: "text" },
+        { name: "phone", label: "Teléfono de entrega", type: "text" },
         { name: "street", label: "Calle", type: "text", required: true },
         { name: "city", label: "Ciudad", type: "text", required: true },
         { name: "state", label: "Estado", type: "text", required: true },
@@ -214,8 +240,12 @@ export const Orders: CollectionConfig = {
       defaultValue: "pending",
       options: [
         { label: "Pendiente", value: "pending" },
-        { label: "Completado", value: "completed" },
+        { label: "Procesando", value: "processing" },
+        { label: "Pagado", value: "paid" },
+        { label: "Completado (histórico)", value: "completed" },
         { label: "Fallido", value: "failed" },
+        { label: "Cancelado", value: "canceled" },
+        { label: "Reembolso parcial", value: "partially_refunded" },
         { label: "Reembolsado", value: "refunded" },
       ],
     },
@@ -223,6 +253,7 @@ export const Orders: CollectionConfig = {
       name: "stripePaymentIntentId",
       label: "ID Pago Stripe",
       type: "text",
+      access: { read: staffAccess },
       admin: {
         position: "sidebar",
       },
@@ -231,6 +262,7 @@ export const Orders: CollectionConfig = {
       name: "trackingNumber",
       label: "Número de Seguimiento",
       type: "text",
+      maxLength: 120,
       admin: {
         position: "sidebar",
       },
@@ -239,6 +271,11 @@ export const Orders: CollectionConfig = {
       name: "notes",
       label: "Notas",
       type: "textarea",
+      maxLength: 4000,
+      access: { read: staffAccess },
     },
-  ],
+  ] as Field[]).map((field) => {
+    if (!("name" in field) || field.type === "join" || field.type === "ui" || fulfillmentFields.has(field.name)) return field;
+    return { ...field, access: { ...field.access, update: serverField } };
+  }),
 };
