@@ -5,8 +5,11 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2025-12-15.clover",
 });
 
+type TextNode = { type?: string; text?: string; children?: TextNode[] };
+type RichText = string | { root?: { children?: TextNode[] } } | null | undefined;
+
 // Función para extraer texto plano de richText de Lexical
-const extractPlainText = (richText: any): string | undefined => {
+const extractPlainText = (richText: RichText): string | undefined => {
   if (!richText) return undefined;
 
   // Si ya es un string, retornarlo
@@ -17,8 +20,8 @@ const extractPlainText = (richText: any): string | undefined => {
     if (richText.root && richText.root.children) {
       let text = "";
 
-      const extractFromChildren = (children: any[]): void => {
-        children.forEach((child: any) => {
+      const extractFromChildren = (children: TextNode[]): void => {
+        children.forEach((child) => {
           if (child.type === "text" && child.text) {
             text += child.text + " ";
           } else if (child.children) {

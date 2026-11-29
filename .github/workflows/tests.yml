@@ -82,26 +82,124 @@ jobs:
       - name: Run tests
         run: |
           mkdir -p "$RUNNER_TEMP/test-results"
-          COMMERCE_TEST_DATABASE="$DATABASE_URI" npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
+          if [ ! -f playwright.config.ts ]; then export COMMERCE_TEST_DATABASE="$DATABASE_URI"; fi
+          npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/test-results/vitest.xml"
       - run: npm run typecheck
-      - name: Test S3-compatible media
+      - name: Test S3-compatible media on older commits
+        if: ${{ hashFiles('playwright.config.ts') == '' }}
         run: COMMERCE_TEST_DATABASE="$DATABASE_URI" COMMERCE_TEST_STORAGE_DRIVER=s3 npm test -- tests/media-storage-postgres.test.ts
-      - name: Lint CI scripts
-        run: npm run lint -- scripts/ci
+      - name: Lint
+        run: |
+          if [ -f playwright.config.ts ]; then
+            npm run lint
+          else
+            npm run lint -- scripts/ci
+          fi
       - name: Build without runtime credentials
         env:
           DATABASE_URI: ""
           PAYLOAD_SECRET: ""
           APP_URL: ""
         run: npm run build
-      - name: Test startup and durable work after restart
+      - name: Test startup on older commits
+        if: ${{ hashFiles('playwright.config.ts') == '' }}
         run: COMMERCE_TEST_DATABASE="$DATABASE_URI" COMMERCE_TEST_RUNTIME=1 npm test -- tests/runtime-restart.test.ts
+      - name: Test integrations and restore a full backup
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: COMMERCE_TEST_DATABASE="$DATABASE_URI" npm run test:integration
+      - name: Install Playwright browsers
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: npx playwright install --with-deps --only-shell chromium firefox webkit
+      - name: Test Chromium, Firefox and WebKit
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: |
+          status=0
+          for browser in chromium firefox webkit; do
+            COMMERCE_TEST_DATABASE="$DATABASE_URI" COMELECT_TEST_BROWSER="$browser" npm run test:e2e || status=1
+          done
+          exit "$status"
       - name: Validate the Compose deployment
         run: bash scripts/ci/compose-smoke.sh
+      - name: Scan committed files, dependencies and the runtime image
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: bash scripts/ci/security-scan.sh
       - name: Upload test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-${{ matrix.sha }}
-          path: ${{ runner.temp }}/test-results/vitest.xml
+          path: |
+            ${{ runner.temp }}/test-results/
+            coverage/
+            test-results/
+            playwright-report/
           if-no-files-found: ignore
+
+  visual:
+    name: Visual tests (${{ matrix.sha }})
+    needs: select
+    if: ${{ needs.select.outputs.commits != '[]' }}
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        sha: ${{ fromJSON(needs.select.outputs.commits) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies and browsers
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: |
+          npm ci
+          npx playwright install chromium --only-shell
+      - name: Build without runtime credentials
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+      - name: Compare desktop and mobile screenshots
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: |
+          brew install postgresql@16
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          pgdir="$(mktemp -d)"
+          trap 'pg_ctl -D "$pgdir" -m fast -w stop || true' EXIT
+          initdb -D "$pgdir" -U comelect_ci --auth=trust >/dev/null
+          pg_ctl -D "$pgdir" -o "-h 127.0.0.1 -p 55439 -k $pgdir" -w start
+          createdb -h 127.0.0.1 -p 55439 -U comelect_ci comelect_ci
+          COMMERCE_TEST_DATABASE=postgresql://comelect_ci@127.0.0.1:55439/comelect_ci npm run test:visual
+      - name: Upload screenshots and traces
+        if: ${{ !cancelled() && hashFiles('playwright.config.ts') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-${{ matrix.sha }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+
+  gate:
+    name: Marked commit checks
+    needs: [select, tests, visual]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful checks for marked commits
+        env:
+          SELECTION: ${{ needs.select.result }}
+          TESTS: ${{ needs.tests.result }}
+          VISUAL: ${{ needs.visual.result }}
+          MARKED: ${{ needs.select.outputs.commits }}
+        run: |
+          if [ "$SELECTION" = skipped ]; then exit 0; fi
+          test "$SELECTION" = success
+          if [ "$MARKED" = '[]' ]; then exit 0; fi
+          test "$TESTS" = success
+          test "$VISUAL" = success

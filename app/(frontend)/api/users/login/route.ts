@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AuthenticationError, getPayload, LockedAuth } from "payload";
+import { getPayload } from "payload";
 import { z } from "zod";
 import config from "@/payload.config";
 import { CommerceError, readBody, readJSON, respond } from "@/src/commerce/http";
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     try {
       result = await payload.login({ collection: "users", data, overrideAccess: false });
     } catch (error) {
-      if (error instanceof AuthenticationError || error instanceof LockedAuth) throw denied;
+      if (error instanceof Error && "status" in error && error.status === 401) throw denied;
       throw error;
     }
     if (!result.token || !result.user || (multipart && result.user.role === "customer")) throw denied;

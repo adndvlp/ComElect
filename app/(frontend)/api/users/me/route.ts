@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         role: user.role,
       },
     });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json({ user: null });
   }
 }

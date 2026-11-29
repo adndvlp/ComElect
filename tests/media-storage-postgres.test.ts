@@ -28,12 +28,13 @@ describe.skipIf(!database)(`${useS3 ? "S3" : "local"} media with Payload and Pos
     };
     let s3: S3Client | undefined;
     let fixture: Awaited<ReturnType<typeof s3Fixture>> | undefined;
+    let s3Directory: string | undefined;
     let storedKeys: string[] = [];
     try {
       let endpoint = externalEndpoint;
       if (useS3 && !endpoint) {
-        const directory = await mkdtemp(join(dir, "bucket-"));
-        fixture = await s3Fixture(directory);
+        s3Directory = await mkdtemp(join(dir, "bucket-"));
+        fixture = await s3Fixture(s3Directory);
         endpoint = fixture.endpoint;
       }
       vi.stubEnv("DATABASE_URI", database);
@@ -83,6 +84,11 @@ describe.skipIf(!database)(`${useS3 ? "S3" : "local"} media with Payload and Pos
         post.set("file", new File([new Uint8Array(image)], name, { type: "image/png" }));
         expect((await handleEndpoints({ config, request: new Request(origin + "/api/media", { method: "POST", body: post }) })).status).toBe(403);
 
+        await expect(payload.create({
+          collection: "media", overrideAccess: true, data: { alt: "Invalid image" },
+          file: { data: Buffer.from("not a PNG"), mimetype: "image/png", name: "bad.png", size: 9 },
+        })).rejects.toMatchObject({ status: 400 });
+
         const uploaded = await payload.create({
           collection: "media", overrideAccess: true, file: { data: image, mimetype: "image/png", name, size: image.length },
           data: { alt: "Synthetic image" },
@@ -110,6 +116,16 @@ describe.skipIf(!database)(`${useS3 ? "S3" : "local"} media with Payload and Pos
           storedKeys.push(unrelated);
           await s3.send(new PutObjectCommand({ Bucket: bucket, Key: unrelated, Body: image }));
           expect((await file("/api/media/file/" + unrelated)).status).toBe(403);
+          if (fixture && s3Directory) {
+            const { port } = fixture;
+            await fixture.stop();
+            fixture = undefined;
+            expect((await file(uploaded.url!)).status).toBe(502);
+            fixture = await s3Fixture(s3Directory, port);
+            const recovered = await file(uploaded.url!);
+            expect(recovered.status).toBe(200);
+            expect(Buffer.from(await recovered.arrayBuffer()).subarray(0, 8)).toEqual(image.subarray(0, 8));
+          }
         } else {
           expect(existsSync(join(dir, name))).toBe(true);
           await writeFile(join(dir, "unregistered.png"), image);

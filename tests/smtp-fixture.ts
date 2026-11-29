@@ -54,9 +54,22 @@ export async function smtpFixture(tls?: TlsOptions) {
   };
 }
 
+export function textFromMessage(message: string) {
+  const [headers, ...body] = message.split(/\r?\n\r?\n/);
+  const text = body.join("\n\n");
+  if (/^Content-Transfer-Encoding: base64$/im.test(headers)) {
+    return Buffer.from(text, "base64").toString("utf8");
+  }
+  if (/^Content-Transfer-Encoding: quoted-printable$/im.test(headers)) {
+    const bytes = text.replace(/=\r?\n/g, "").replace(/=([0-9a-f]{2})/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)));
+    return Buffer.from(bytes, "latin1").toString("utf8");
+  }
+  return text;
+}
+
 export function tokenFromMessage(message: string) {
-  const decoded = message.replace(/=\r?\n/g, "").replace(/=3D/g, "=");
-  const token = /#token=([A-Za-z0-9_-]{43})/.exec(decoded)?.[1];
+  const token = /#token=([A-Za-z0-9_-]{43})/.exec(textFromMessage(message))?.[1];
   if (!token) throw new Error("The SMTP fixture did not receive a tracking link.");
   return token;
 }

@@ -1,0 +1,737 @@
+openapi: 3.1.1
+info:
+  title: ComElect Commerce API
+  version: 1.0.0
+  description: Add the storefront origin to these paths. Amounts ending in Minor use the currency's minor unit.
+servers:
+  - url: /
+paths:
+  /api/users/create:
+    post:
+      operationId: registerCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, firstName, lastName]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 8, maxLength: 128 }
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+      responses:
+        '201':
+          description: Customer account created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/users/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: Authenticated user. The HTTP-only payload-token cookie is set.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/users/logout:
+    post:
+      operationId: logout
+      responses:
+        '200':
+          description: The session cookie is cleared.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+  /api/users/me:
+    get:
+      operationId: currentUser
+      security: [{}, { BuyerSession: [] }]
+      responses:
+        '200':
+          description: Public fields of the signed-in user, or null for a visitor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    oneOf:
+                      - $ref: '#/components/schemas/User'
+                      - type: 'null'
+  /api/users/orders:
+    get:
+      operationId: orderHistory
+      security: [{ BuyerSession: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+      responses:
+        '200':
+          description: The signed-in user's order history, with at most 20 orders per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, page, totalPages, orders]
+                properties:
+                  success: { const: true }
+                  page: { type: integer }
+                  totalPages: { type: integer }
+                  orders: { type: array, items: { $ref: '#/components/schemas/BuyerOrder' } }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/cart:
+    get:
+      operationId: getCart
+      security: [{ BuyerSession: [] }]
+      responses:
+        '200':
+          description: Current cart with product and variant details when populated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: replaceCart
+      security: [{ BuyerSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CartInput' }
+      responses:
+        '200':
+          description: Updated cart.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearCart
+      security: [{ BuyerSession: [] }]
+      responses:
+        '200':
+          description: Cart cleared.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/cart/settle:
+    post:
+      operationId: settleCart
+      description: Remove matching purchased lines after the buyer's payment is confirmed.
+      security: [{ BuyerSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CartInput'
+                - type: object
+                  required: [reference]
+                  properties:
+                    reference: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Purchased cart lines removed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/track-order:
+    post:
+      operationId: trackOwnedOrder
+      description: Look up an order by number in its buyer's account or original checkout session.
+      security: [{ BuyerSession: [] }, { GuestSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNumber]
+              properties:
+                orderNumber: { $ref: '#/components/schemas/Name' }
+      responses:
+        '200':
+          description: Order visible to its owner.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, order]
+                properties:
+                  success: { const: true }
+                  order: { $ref: '#/components/schemas/BuyerOrder' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/site-settings:
+    get:
+      operationId: legacyShippingSettings
+      deprecated: true
+      responses:
+        '200':
+          description: Public shipping amounts. Use the versioned settings endpoint for currency and branding.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shipping]
+                properties:
+                  shipping:
+                    type: object
+                    required: [cost, freeShippingThreshold]
+                    properties:
+                      cost: { type: number }
+                      freeShippingThreshold: { type: number }
+  /api/orders/create:
+    post:
+      operationId: retiredOrderCreation
+      deprecated: true
+      responses:
+        '410':
+          $ref: '#/components/responses/RetiredCheckout'
+  /api/create-payment-intent:
+    post:
+      operationId: retiredPaymentCreation
+      deprecated: true
+      responses:
+        '410':
+          $ref: '#/components/responses/RetiredCheckout'
+  /api/v1/commerce/health/live:
+    get:
+      operationId: liveness
+      responses:
+        '200':
+          $ref: '#/components/responses/Healthy'
+  /api/v1/commerce/health/ready:
+    get:
+      operationId: readiness
+      responses:
+        '200':
+          $ref: '#/components/responses/Healthy'
+        '503':
+          description: PostgreSQL or the required schema is unavailable.
+          content:
+            application/json:
+              schema: { type: object, required: [status], properties: { status: { const: unavailable } } }
+  /api/v1/commerce/settings/public:
+    get:
+      operationId: publicSettings
+      responses:
+        '200':
+          description: Store settings filtered for public display.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicSettings' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/products:
+    get:
+      operationId: listProducts
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: category, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 24 } }
+      responses:
+        '200':
+          description: Active catalog products and their available variants.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, totalPages]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  page: { type: integer }
+                  totalPages: { type: integer }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/products/{slug}:
+    get:
+      operationId: getProduct
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string, maxLength: 160 } }
+      responses:
+        '200':
+          description: Active product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/checkout/quote:
+    post:
+      operationId: quoteCheckout
+      description: The server prices the requested items. Preserve the guest cookie for the following request.
+      security: [{}, { BuyerSession: [] }, { GuestSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/CartLine' } }
+      responses:
+        '200':
+          description: Quote with VAT included in the amounts and an expiration time.
+          headers:
+            Set-Cookie:
+              description: Issued for a new guest session.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/checkout:
+    post:
+      operationId: reserveCheckout
+      description: Reserve stock and start or resume a card payment. Reuse the UUID in Idempotency-Key to retry the same checkout.
+      security: [{ BuyerSession: [] }, { GuestSession: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, email, firstName, lastName, phone, address]
+              properties:
+                quoteId: { type: string, format: uuid }
+                email: { type: string, format: email, maxLength: 254 }
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+                phone: { type: string, minLength: 7, maxLength: 30 }
+                address:
+                  type: object
+                  required: [street, city, state, zipCode, country]
+                  properties:
+                    street: { type: string, minLength: 1, maxLength: 180 }
+                    city: { $ref: '#/components/schemas/Name' }
+                    state: { $ref: '#/components/schemas/Name' }
+                    zipCode: { type: string, pattern: '^[0-9]{5}$' }
+                    country: { const: MX }
+      responses:
+        '200':
+          description: Client secret and publishable key are present when payment can proceed. Keep the client secret private.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference]
+                properties:
+                  reference: { type: string, format: uuid }
+                  clientSecret: { type: string }
+                  publishableKey: { type: string }
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/orders/{id}:
+    get:
+      operationId: buyerOrder
+      security: [{ BuyerSession: [] }, { GuestSession: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Current order visible to its owner.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Tracking'
+                  - type: object
+                    required: [reference, currency, total, createdAt, requiresPaymentReview, items]
+                    properties:
+                      reference: { type: string, format: uuid }
+                      currency: { $ref: '#/components/schemas/Currency' }
+                      total: { type: number }
+                      createdAt: { type: string, format: date-time }
+                      requiresPaymentReview: { type: boolean }
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [title, quantity, price]
+                          properties:
+                            title: { type: string }
+                            quantity: { type: integer }
+                            price: { type: number }
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/orders/track:
+    post:
+      operationId: trackGuestOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+      responses:
+        '200':
+          description: Limited status accessible with the emailed guest link.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tracking' }
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/orders/track/resend:
+    post:
+      operationId: resendGuestTracking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNumber, email]
+              properties:
+                orderNumber: { $ref: '#/components/schemas/Name' }
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202':
+          description: Generic acknowledgement independent of the order's existence.
+          content:
+            application/json:
+              schema: { type: object, required: [accepted], properties: { accepted: { const: true } } }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/webhooks/stripe:
+    post:
+      operationId: stripeWebhook
+      security: [{ StripeSignature: [] }]
+      description: Forward the original UTF-8 Stripe event and signature. Events apply at most once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, type, data, livemode]
+              properties:
+                id: { type: string }
+                type: { type: string }
+                livemode: { type: boolean }
+                data: { type: object }
+      responses:
+        '200':
+          description: Event accepted.
+          content:
+            application/json:
+              schema: { type: object, required: [received], properties: { received: { const: true } } }
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/commerce/export/{resource}:
+    get:
+      operationId: exportResource
+      security: [{ BuyerSession: [] }]
+      description: Only administrators can export. Read subsequent pages by sending next as after. Null next ends the export.
+      parameters:
+        - name: resource
+          in: path
+          required: true
+          schema: { enum: [products, product-variants, categories, orders] }
+        - { name: after, in: query, schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+      responses:
+        '200':
+          description: Projected records with numeric IDs and relationships. Private contact fields and payment provider identifiers are omitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resource, version, next, items]
+                properties:
+                  version: { const: 1 }
+                  resource: { enum: [products, product-variants, categories, orders] }
+                  next: { type: [integer, 'null'] }
+                  items: { type: array, items: { $ref: '#/components/schemas/ExportRow' } }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    BuyerSession: { type: apiKey, in: cookie, name: payload-token }
+    GuestSession: { type: apiKey, in: cookie, name: comelect-checkout }
+    StripeSignature: { type: apiKey, in: header, name: Stripe-Signature }
+  responses:
+    RetiredCheckout:
+      description: The retired route is disabled. Start from the versioned checkout.
+      content:
+        application/json:
+          schema: { type: object, required: [error], properties: { error: { type: string } } }
+    Healthy:
+      description: Healthy.
+      content:
+        application/json:
+          schema: { type: object, required: [status], properties: { status: { const: ok } } }
+    Problem:
+      description: Rejected request. Use code for programmatic handling.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message, error, requestId]
+            properties:
+              code: { type: string }
+              message: { type: string }
+              error: { type: string }
+              requestId: { type: string, format: uuid }
+  schemas:
+    Success:
+      type: object
+      required: [success]
+      properties:
+        success: { const: true }
+    User:
+      type: object
+      required: [id, email, firstName, lastName]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        role: { enum: [admin, editor, customer] }
+    Account:
+      type: object
+      required: [success, user]
+      properties:
+        success: { const: true }
+        user: { $ref: '#/components/schemas/User' }
+    BuyerOrder:
+      type: object
+      required: [orderNumber, currency, status, paymentStatus, total, createdAt, items]
+      properties:
+        id: { type: integer }
+        orderNumber: { type: string }
+        reference: { type: string, format: uuid }
+        currency: { $ref: '#/components/schemas/Currency' }
+        status: { type: string }
+        paymentStatus: { type: string }
+        total: { type: number }
+        totalMinor: { type: [integer, 'null'] }
+        createdAt: { type: string, format: date-time }
+        trackingNumber: { type: [string, 'null'] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [quantity, price]
+            properties:
+              title: { type: [string, 'null'] }
+              sku: { type: [string, 'null'] }
+              size: { type: [string, 'null'] }
+              quantity: { type: integer }
+              price: { type: number }
+    Cart:
+      type: object
+      properties:
+        id: { type: integer }
+        items:
+          type: [array, 'null']
+          items:
+            type: object
+            properties:
+              product: { type: [integer, object] }
+              variant: { type: [integer, object, 'null'] }
+              quantity: { type: integer }
+              size: { type: [string, 'null'] }
+    CartInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [product, quantity]
+            properties:
+              id: { type: string, pattern: '^[0-9a-fA-F-]+$', maxLength: 64 }
+              product: { type: integer, minimum: 1, maximum: 2147483647 }
+              variant: { type: integer, minimum: 1, maximum: 2147483647 }
+              quantity: { type: integer, minimum: 1, maximum: 100 }
+              size: { type: string, minLength: 1, maxLength: 30 }
+              personalization:
+                type: object
+                required: [type, name, number]
+                properties:
+                  type: { enum: [standard, official] }
+                  name: { type: string, maxLength: 40 }
+                  number: { type: string, pattern: '^[0-9]{0,3}$' }
+                  price: { type: number, minimum: 0, maximum: 999999 }
+    Name: { type: string, minLength: 1, maxLength: 80 }
+    Currency: { enum: [MXN, USD, JPY] }
+    MoneyMinor: { type: integer, minimum: 0 }
+    Option:
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string }
+        value: { type: string }
+    ExportRow:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        name: { type: string }
+        sku: { type: string }
+        orderNumber: { type: string }
+        paymentStatus: { type: string }
+        totalMinor: { type: [integer, 'null'] }
+        priceMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        items: { type: array, items: { type: object } }
+    PublicSettings:
+      type: object
+      required: [name, locale, country, currency, shipping, contact, social, seo, policies, accent, font]
+      properties:
+        name: { type: string }
+        accent: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        font: { enum: [system, serif] }
+        logo: { type: string }
+        favicon: { type: string }
+        locale: { enum: [es-MX, en-US] }
+        country: { enum: [MX, US] }
+        currency: { $ref: '#/components/schemas/Currency' }
+        contact: { type: object }
+        social: { type: object }
+        seo: { type: object }
+        shipping:
+          type: object
+          required: [cost, freeShippingThreshold, currency]
+          properties:
+            cost: { type: number }
+            freeShippingThreshold: { type: number }
+            currency: { $ref: '#/components/schemas/Currency' }
+        policies:
+          type: object
+          additionalProperties: { type: [string, 'null'] }
+    Product:
+      type: object
+      required: [id, slug, title, description, images, sizes, variants, seo]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        description: { type: object }
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              url: { type: string }
+              alt: { type: [string, 'null'] }
+        category: { type: string }
+        sizes: { type: array, items: { type: string } }
+        seo: { type: object }
+        legacyPersonalization: { type: object }
+        variants:
+          type: array
+          items:
+            type: object
+            required: [id, sku, currency, priceMinor, isBase, available, options]
+            properties:
+              id: { type: integer }
+              sku: { type: string }
+              currency: { $ref: '#/components/schemas/Currency' }
+              priceMinor: { $ref: '#/components/schemas/MoneyMinor' }
+              isBase: { type: boolean }
+              available: { type: integer }
+              options: { type: array, items: { $ref: '#/components/schemas/Option' } }
+    CartLine:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: integer, minimum: 1, maximum: 2147483647 }
+        variantId: { type: integer, minimum: 1, maximum: 2147483647 }
+        quantity: { type: integer, minimum: 1, maximum: 100 }
+        size: { type: string, minLength: 1, maxLength: 30 }
+        personalization:
+          type: object
+          required: [type, name, number]
+          properties:
+            type: { enum: [standard, official] }
+            name: { type: string, maxLength: 40 }
+            number: { type: string, pattern: '^[0-9]{0,3}$' }
+    Quote:
+      type: object
+      required: [id, expiresAt, currency, lines, subtotalMinor, shippingMinor, shippingTaxMinor, taxMinor, totalMinor, productTaxBps, shippingTaxBps]
+      properties:
+        id: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        currency: { $ref: '#/components/schemas/Currency' }
+        subtotalMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        shippingMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        taxMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        totalMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        shippingTaxMinor: { $ref: '#/components/schemas/MoneyMinor' }
+        productTaxBps: { type: integer }
+        shippingTaxBps: { type: integer }
+        lines:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CartLine'
+              - type: object
+                required: [sku, title, priceMinor, personalizationMinor, taxMinor, totalMinor]
+                properties:
+                  sku: { type: string }
+                  title: { type: string }
+                  priceMinor: { $ref: '#/components/schemas/MoneyMinor' }
+                  personalizationMinor: { $ref: '#/components/schemas/MoneyMinor' }
+                  taxMinor: { $ref: '#/components/schemas/MoneyMinor' }
+                  totalMinor: { $ref: '#/components/schemas/MoneyMinor' }
+                  options: { type: array, items: { $ref: '#/components/schemas/Option' } }
+                  isBase: { type: boolean }
+    Tracking:
+      type: object
+      required: [orderNumber, status, paymentStatus, trackingNumber]
+      properties:
+        orderNumber: { type: string }
+        status: { enum: [pending, paid, processing, shipped, delivered, cancelled, refunded] }
+        paymentStatus: { enum: [pending, processing, paid, completed, failed, canceled, partially_refunded, refunded] }
+        trackingNumber: { type: [string, 'null'] }

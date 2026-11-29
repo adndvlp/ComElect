@@ -60,6 +60,8 @@ Los enlaces para invitados vencen a los siete días. El invitado puede solicitar
 
 ## Pruebas
 
-`npm run test:ci` ejecuta la suite. GitHub Actions ejecuta las comprobaciones de cada commit cuyo asunto contiene `[deploy]`.
+GitHub Actions ejecuta las pruebas de cada commit cuyo asunto contiene `[deploy]`. La [matriz de cobertura](docs/coverage.md) describe qué se prueba y cómo ejecutar las suites localmente.
+
+Consulta la [API OpenAPI](docs/openapi.yaml) para las rutas públicas, el checkout y la exportación. La [guía de operación](docs/operations.md) documenta los respaldos, la restauración y las actualizaciones.
 
 La [especificación](SDD-Pochtlan-ComElect.md) describe el alcance y las fases del proyecto.

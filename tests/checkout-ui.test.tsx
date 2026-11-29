@@ -5,12 +5,12 @@ import CheckoutSuccessClient from "../src/components/checkout/CheckoutSuccessCli
 
 const testCart = vi.hoisted(() => {
   const item = { id: "42", title: "Precio anterior", price: 1, quantity: 1, size: "M", lineId: "fixture", image: "", slug: "jersey" };
-  return { item, removePurchased: vi.fn().mockResolvedValue(undefined) };
+  return { item, loaded: true, removePurchased: vi.fn().mockResolvedValue(undefined) };
 });
 const reference = "c9541ccc-963e-42a6-b202-b99d39a2fabb";
 vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/src/hooks/useCart", () => ({
-  useCart: () => ({ isLoaded: true, items: [testCart.item], removePurchased: testCart.removePurchased }),
+  useCart: () => ({ isLoaded: testCart.loaded, items: [testCart.item], removePurchased: testCart.removePurchased }),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams({
@@ -22,10 +22,27 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   testCart.removePurchased.mockClear();
+  testCart.loaded = true;
   sessionStorage.clear();
 });
 
 describe("storefront checkout", () => {
+  it("shows the cart loading state until its contents are available", () => {
+    testCart.loaded = false;
+    const { rerender } = render(<CheckoutClient />);
+    expect(screen.getByText("Cargando carrito…")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Revisar total" })).toBeNull();
+    testCart.loaded = true;
+    rerender(<CheckoutClient />);
+    expect(screen.getByRole("button", { name: "Revisar total" })).toBeVisible();
+  });
+
+  it("asks visitors to sign in when guest checkout is disabled", () => {
+    render(<CheckoutClient guests={false} />);
+    expect(screen.getByRole("heading", { name: "Inicia sesión para comprar" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
+  });
+
   it("reviews the server's total before opening the card form", async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json({
       id: reference, subtotalMinor: 11600, shippingMinor: 0, taxMinor: 1600, totalMinor: 11600,

@@ -113,6 +113,7 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
 
       provider = stripeModule.stripeProvider();
       const intents = new Map<string, Stripe.PaymentIntent>();
+      let loseNextCreateResponse = false;
       const create = vi.spyOn(provider.client.paymentIntents, "create").mockImplementation(async (params, options) => {
         const reference = params?.metadata?.checkout_reference as string;
         const id = "pi_" + reference;
@@ -121,6 +122,10 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
           id, object: "payment_intent", metadata: { checkout_reference: reference }, amount: params?.amount,
           currency: params?.currency, amount_received: 0, status: "requires_payment_method", client_secret: "fixture_secret",
         } as unknown as Stripe.PaymentIntent);
+        if (loseNextCreateResponse) {
+          loseNextCreateResponse = false;
+          throw new Error("Synthetic connection reset after Stripe stored the payment.");
+        }
         return intents.get(id)! as Stripe.Response<Stripe.PaymentIntent>;
       });
       vi.spyOn(provider.client.paymentIntents, "retrieve").mockImplementation(async (id) =>
@@ -170,8 +175,8 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
 
       const existing = intents.get("pi_" + payment.reference)!;
       const succeeded: Stripe.PaymentIntent = { ...existing, amount_received: existing.amount, status: "succeeded" };
-      const deliver = (intent: Stripe.PaymentIntent, type: string, id: string, valid = true, live = false) => {
-        const body = JSON.stringify({ id, object: "event", type, livemode: live, data: { object: intent } });
+      const deliver = (object: Stripe.PaymentIntent | Partial<Stripe.Charge>, type: string, id: string, valid = true, live = false) => {
+        const body = JSON.stringify({ id, object: "event", type, livemode: live, data: { object } });
         const signature = provider.client.webhooks.generateTestHeaderString({
           payload: body, secret: valid ? provider.webhookSecret : "whsec_unrelated_fixture",
         });
@@ -180,12 +185,53 @@ describe.skipIf(!db)("checkout with migrated PostgreSQL and Stripe test doubles"
       expect((await deliver(succeeded, "payment_intent.succeeded", "evt_forged", false)).status).toBe(400);
       expect((await deliver(succeeded, "payment_intent.succeeded", "evt_live", true, true)).status).toBe(400);
       expect((await deliver({ ...succeeded, amount: 1 }, "payment_intent.succeeded", "evt_wrong")).status).toBe(400);
+      expect((await deliver({ ...succeeded, currency: "usd" }, "payment_intent.succeeded", "evt_wrong_currency")).status).toBe(400);
       expect(await stock(product)).toEqual({ stock: 1, commerce_reserved: 1 });
       const verified = () => deliver(succeeded, "payment_intent.succeeded", "evt_" + payment.reference);
       expect((await Promise.all([verified(), verified()])).map((res) => res.status)).toEqual([200, 200]);
       expect((await deliver(existing, "payment_intent.payment_failed", "evt_late_" + payment.reference)).status).toBe(200);
       expect(await stock(product)).toEqual({ stock: 0, commerce_reserved: 0 });
       expect(await (await status(payment.reference, winner.session)).json()).toMatchObject({ paymentStatus: "paid", total: 266 });
+
+      intents.set(succeeded.id, succeeded);
+      const refund = {
+        object: "charge", paid: true, payment_intent: succeeded.id,
+        currency: succeeded.currency, amount: succeeded.amount,
+      } as const;
+      const deliverRefund = (refunded: number, event: string) =>
+        deliver({ ...refund, amount_refunded: refunded }, "charge.refunded", event + payment.reference);
+      expect((await deliverRefund(100, "evt_partial_")).status).toBe(200);
+      expect(await (await status(payment.reference, winner.session)).json()).toMatchObject({ paymentStatus: "partially_refunded" });
+      expect((await deliverRefund(succeeded.amount, "evt_full_")).status).toBe(200);
+      expect((await deliverRefund(succeeded.amount, "evt_full_")).status).toBe(200);
+      expect((await deliverRefund(100, "evt_delayed_partial_")).status).toBe(200);
+      expect(await (await status(payment.reference, winner.session)).json()).toMatchObject({ paymentStatus: "refunded" });
+      expect(await stock(product)).toEqual({ stock: 0, commerce_reserved: 0 });
+
+      const retryProduct = await addProduct();
+      const retry = await quoteFor(retryProduct);
+      loseNextCreateResponse = true;
+      const lostResponse = await start(retry);
+      expect(lostResponse.status).toBe(503);
+      expect(await lostResponse.json()).toMatchObject({ code: "payment_unavailable" });
+      expect(await stock(retryProduct)).toEqual({ stock: 1, commerce_reserved: 1 });
+      expect((await start(retry)).status).toBe(200);
+      const retryIntent = intents.get("pi_" + retry.quoteId)!;
+      intents.set(retryIntent.id, { ...retryIntent, status: "requires_action" });
+      expect(await (await start(retry)).json()).toMatchObject({ reference: retry.quoteId, clientSecret: "fixture_secret" });
+      await payload.db.drizzle.execute(sql`
+        UPDATE commerce_checkouts SET expires_at = now(), next_check_at = now() WHERE id = ${retry.quoteId}
+      `);
+      const approval = { ...retryIntent, status: "succeeded" as const, amount_received: retryIntent.amount };
+      intents.set(approval.id, approval);
+      await Promise.all([
+        reconcile.reconcileCheckouts(payload, provider),
+        deliver(approval, "payment_intent.succeeded", "evt_expiry_" + retry.quoteId),
+      ]);
+      expect(await (await status(retry.quoteId, retry.session)).json()).toMatchObject({
+        paymentStatus: "paid", requiresPaymentReview: false,
+      });
+      expect(await stock(retryProduct)).toEqual({ stock: 0, commerce_reserved: 0 });
 
       const last = await addProduct();
       const pending = await quoteFor(last);

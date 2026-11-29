@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   try {
     const response = NextResponse.json({
       success: true,
@@ -17,9 +17,9 @@ export async function POST(req: NextRequest) {
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || "Error al cerrar sesión" },
+      { error: (error instanceof Error && error.message) || "Error al cerrar sesión" },
       { status: 500 },
     );
   }

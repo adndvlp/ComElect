@@ -9,6 +9,11 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    coverage: {
+      include: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+      exclude: ["**/*.test.*", "**/*.d.ts", "src/migrations/**"],
+      reporter: ["text-summary", "html", "json-summary", "lcov"],
+    },
   },
   resolve: {
     alias: {

@@ -8,6 +8,7 @@ node_modules
 data
 coverage
 test-results
+playwright-report
 *.tsbuildinfo
 *.pem
 *.key
