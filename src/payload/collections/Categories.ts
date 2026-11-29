@@ -1,0 +1,63 @@
+import { CollectionConfig } from "payload";
+import { isAdmin, isStaff } from "../access";
+
+export const Categories: CollectionConfig = {
+  slug: "categories",
+  labels: {
+    singular: "Categoría",
+    plural: "Categorías",
+  },
+  admin: {
+    useAsTitle: "name",
+  },
+  access: {
+    read: () => true,
+    create: isStaff,
+    update: isStaff,
+    delete: isAdmin,
+    admin: isStaff,
+  },
+  fields: [
+    {
+      name: "name",
+      label: "Nombre",
+      type: "text",
+      required: true,
+      admin: {
+        description:
+          "Nombre de la categoría (por ejemplo, Cocina o Escritorio)",
+      },
+    },
+    {
+      name: "slug",
+      label: "Slug (URL)",
+      type: "text",
+      required: true,
+      unique: true,
+      admin: {
+        description: "URL amigable (se genera automáticamente del nombre)",
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value, data }) => {
+            if (!value && data?.name) {
+              return data.name
+                .toLowerCase()
+                .replace(/ /g, "-")
+                .replace(/[^\w-]+/g, "");
+            }
+            return value;
+          },
+        ],
+      },
+    },
+    {
+      name: "description",
+      label: "Descripción",
+      type: "textarea",
+      admin: {
+        description: "Descripción opcional de la categoría",
+      },
+    },
+  ],
+};

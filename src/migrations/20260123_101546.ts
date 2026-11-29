@@ -1,0 +1,117 @@
+import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+   CREATE TYPE "public"."enum_categories_type" AS ENUM('general', 'selecciones', 'clubes-europa', 'clubes-america', 'jugadores', 'epoca', 'liga');
+  CREATE TYPE "public"."enum_restoration_orders_condition" AS ENUM('excelente', 'bueno', 'regular', 'malo');
+  CREATE TYPE "public"."enum_restoration_orders_service_type" AS ENUM('costuras', 'limpieza', 'logos', 'telas', 'completa', 'protector');
+  CREATE TYPE "public"."enum_restoration_orders_status" AS ENUM('pendiente', 'cotizado', 'aceptado', 'en-proceso', 'completado', 'rechazado');
+  CREATE TABLE "products_sizes" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"size" varchar NOT NULL
+  );
+  
+  CREATE TABLE "restoration_orders_photos" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"photo_id" integer NOT NULL,
+  	"description" varchar
+  );
+  
+  CREATE TABLE "restoration_orders_before_after_photos" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"before_id" integer,
+  	"after_id" integer
+  );
+  
+  CREATE TABLE "restoration_orders" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"customer_name" varchar NOT NULL,
+  	"customer_email" varchar NOT NULL,
+  	"customer_phone" varchar NOT NULL,
+  	"jersey_team" varchar NOT NULL,
+  	"jersey_year" varchar,
+  	"condition" "enum_restoration_orders_condition" NOT NULL,
+  	"service_type" "enum_restoration_orders_service_type" NOT NULL,
+  	"description" varchar NOT NULL,
+  	"estimated_price" numeric,
+  	"status" "enum_restoration_orders_status" DEFAULT 'pendiente' NOT NULL,
+  	"requested_at" timestamp(3) with time zone,
+  	"quoted_at" timestamp(3) with time zone,
+  	"started_at" timestamp(3) with time zone,
+  	"completed_at" timestamp(3) with time zone,
+  	"notes" jsonb,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  ALTER TABLE "orders" ALTER COLUMN "customer_id" DROP NOT NULL;
+  ALTER TABLE "products" ADD COLUMN "team" varchar;
+  ALTER TABLE "products" ADD COLUMN "is_restored" boolean DEFAULT false;
+  ALTER TABLE "products" ADD COLUMN "is_featured" boolean DEFAULT false;
+  ALTER TABLE "products" ADD COLUMN "is_bestseller" boolean DEFAULT false;
+  ALTER TABLE "products" ADD COLUMN "sort_order" numeric DEFAULT 0;
+  ALTER TABLE "products" ADD COLUMN "stripe_product_id" varchar;
+  ALTER TABLE "products" ADD COLUMN "stripe_price_id" varchar;
+  ALTER TABLE "categories" ADD COLUMN "type" "enum_categories_type" DEFAULT 'general' NOT NULL;
+  ALTER TABLE "orders" ADD COLUMN "guest_email" varchar;
+  ALTER TABLE "orders" ADD COLUMN "guest_name" varchar;
+  ALTER TABLE "orders" ADD COLUMN "guest_phone" varchar;
+  ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "restoration_orders_id" integer;
+  ALTER TABLE "products_sizes" ADD CONSTRAINT "products_sizes_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "restoration_orders_photos" ADD CONSTRAINT "restoration_orders_photos_photo_id_media_id_fk" FOREIGN KEY ("photo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "restoration_orders_photos" ADD CONSTRAINT "restoration_orders_photos_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."restoration_orders"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "restoration_orders_before_after_photos" ADD CONSTRAINT "restoration_orders_before_after_photos_before_id_media_id_fk" FOREIGN KEY ("before_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "restoration_orders_before_after_photos" ADD CONSTRAINT "restoration_orders_before_after_photos_after_id_media_id_fk" FOREIGN KEY ("after_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "restoration_orders_before_after_photos" ADD CONSTRAINT "restoration_orders_before_after_photos_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."restoration_orders"("id") ON DELETE cascade ON UPDATE no action;
+  CREATE INDEX "products_sizes_order_idx" ON "products_sizes" USING btree ("_order");
+  CREATE INDEX "products_sizes_parent_id_idx" ON "products_sizes" USING btree ("_parent_id");
+  CREATE INDEX "restoration_orders_photos_order_idx" ON "restoration_orders_photos" USING btree ("_order");
+  CREATE INDEX "restoration_orders_photos_parent_id_idx" ON "restoration_orders_photos" USING btree ("_parent_id");
+  CREATE INDEX "restoration_orders_photos_photo_idx" ON "restoration_orders_photos" USING btree ("photo_id");
+  CREATE INDEX "restoration_orders_before_after_photos_order_idx" ON "restoration_orders_before_after_photos" USING btree ("_order");
+  CREATE INDEX "restoration_orders_before_after_photos_parent_id_idx" ON "restoration_orders_before_after_photos" USING btree ("_parent_id");
+  CREATE INDEX "restoration_orders_before_after_photos_before_idx" ON "restoration_orders_before_after_photos" USING btree ("before_id");
+  CREATE INDEX "restoration_orders_before_after_photos_after_idx" ON "restoration_orders_before_after_photos" USING btree ("after_id");
+  CREATE INDEX "restoration_orders_updated_at_idx" ON "restoration_orders" USING btree ("updated_at");
+  CREATE INDEX "restoration_orders_created_at_idx" ON "restoration_orders" USING btree ("created_at");
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_restoration_orders_fk" FOREIGN KEY ("restoration_orders_id") REFERENCES "public"."restoration_orders"("id") ON DELETE cascade ON UPDATE no action;
+  CREATE INDEX "payload_locked_documents_rels_restoration_orders_id_idx" ON "payload_locked_documents_rels" USING btree ("restoration_orders_id");`)
+}
+
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  await db.execute(sql`
+   ALTER TABLE "products_sizes" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "restoration_orders_photos" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "restoration_orders_before_after_photos" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "restoration_orders" DISABLE ROW LEVEL SECURITY;
+  DROP TABLE "products_sizes" CASCADE;
+  DROP TABLE "restoration_orders_photos" CASCADE;
+  DROP TABLE "restoration_orders_before_after_photos" CASCADE;
+  DROP TABLE "restoration_orders" CASCADE;
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_restoration_orders_fk";
+  
+  DROP INDEX "payload_locked_documents_rels_restoration_orders_id_idx";
+  ALTER TABLE "orders" ALTER COLUMN "customer_id" SET NOT NULL;
+  ALTER TABLE "products" DROP COLUMN "team";
+  ALTER TABLE "products" DROP COLUMN "is_restored";
+  ALTER TABLE "products" DROP COLUMN "is_featured";
+  ALTER TABLE "products" DROP COLUMN "is_bestseller";
+  ALTER TABLE "products" DROP COLUMN "sort_order";
+  ALTER TABLE "products" DROP COLUMN "stripe_product_id";
+  ALTER TABLE "products" DROP COLUMN "stripe_price_id";
+  ALTER TABLE "categories" DROP COLUMN "type";
+  ALTER TABLE "orders" DROP COLUMN "guest_email";
+  ALTER TABLE "orders" DROP COLUMN "guest_name";
+  ALTER TABLE "orders" DROP COLUMN "guest_phone";
+  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "restoration_orders_id";
+  DROP TYPE "public"."enum_categories_type";
+  DROP TYPE "public"."enum_restoration_orders_condition";
+  DROP TYPE "public"."enum_restoration_orders_service_type";
+  DROP TYPE "public"."enum_restoration_orders_status";`)
+}

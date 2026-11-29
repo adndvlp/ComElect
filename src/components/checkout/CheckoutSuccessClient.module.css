@@ -1,0 +1,226 @@
+.container {
+  min-height: 100vh;
+  background: #000000;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.backgroundOrb1,
+.backgroundOrb2 {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.2;
+  pointer-events: none;
+  animation: float 25s ease-in-out infinite;
+}
+
+.backgroundOrb1 {
+  width: 600px;
+  height: 600px;
+  background: var(--store-accent, #267875);
+  top: -300px;
+  right: -200px;
+}
+
+.backgroundOrb2 {
+  width: 500px;
+  height: 500px;
+  background: #c41e3a;
+  bottom: -200px;
+  left: -200px;
+  animation-delay: -8s;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(50px, -50px) rotate(120deg);
+  }
+  66% {
+    transform: translate(-30px, 30px) rotate(240deg);
+  }
+}
+
+.content {
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  background: #1a1a1a;
+  border: 1px solid #404040;
+  border-radius: 24px;
+  padding: 3rem 2rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.checkmarkContainer {
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: center;
+}
+
+.checkmark {
+  width: 100px;
+  height: 100px;
+}
+
+.title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #ffffff 0%, var(--store-accent, #267875) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.message {
+  font-size: 1.125rem;
+  color: #808080;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.orderInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #000000;
+  border: 2px solid var(--store-accent, #267875);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.orderLabel {
+  font-size: 0.875rem;
+  color: #808080;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+
+.orderNumber {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--store-accent, #267875);
+  letter-spacing: 2px;
+  font-family: monospace;
+}
+
+.infoBox {
+  background: color-mix(in srgb, var(--store-accent, #267875) 5%, transparent);
+  border: 1px solid #404040;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  text-align: left;
+}
+
+.infoTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+
+.infoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.infoList li {
+  position: relative;
+  padding-left: 1.75rem;
+  color: #808080;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.infoList li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--store-accent, #267875);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  display: inline-block;
+}
+
+.primaryButton {
+  background: linear-gradient(135deg, var(--store-accent, #267875), #c41e3a);
+  color: #ffffff;
+  border: none;
+}
+
+.primaryButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--store-accent, #267875) 30%, transparent);
+}
+
+.secondaryButton {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #404040;
+}
+
+.secondaryButton:hover {
+  border-color: var(--store-accent, #267875);
+  color: var(--store-accent, #267875);
+}
+
+@media (min-width: 640px) {
+  .buttons {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    flex: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: 2rem 1.5rem;
+  }
+
+  .checkmark {
+    width: 80px;
+    height: 80px;
+  }
+}
